@@ -1,0 +1,116 @@
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { EMPTY, type Board } from '../game/engine';
+
+export const CELL = 24;
+
+interface Props {
+  board: Board;
+  /** The untouched picture, drawn as a faint ghost where food has been eaten. */
+  original: number[];
+  palette: string[];
+}
+
+export interface BoardHandle {
+  /** Screen-space center of a cell, for flying bite particles. */
+  cellCenter(i: number): { x: number; y: number; size: number } | null;
+}
+
+/** Pixel board drawn on a canvas, with eaten cells shrinking away. */
+export const BoardCanvas = forwardRef<BoardHandle, Props>(function BoardCanvas({ board, original, palette }, ref) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const eatenAt = useRef(new Map<number, number>());
+  const prev = useRef<number[] | null>(null);
+  const latest = useRef({ board, original, palette });
+  latest.current = { board, original, palette };
+
+  useImperativeHandle(ref, () => ({
+    cellCenter(i) {
+      const c = canvasRef.current;
+      if (!c) return null;
+      const r = c.getBoundingClientRect();
+      const s = r.width / board.w;
+      const x = i % board.w;
+      const y = Math.floor(i / board.w);
+      return { x: r.left + (x + 0.5) * s, y: r.top + (y + 0.5) * s, size: s };
+    },
+  }));
+
+  // Remember when each cell disappeared so it can shrink out.
+  useEffect(() => {
+    const now = performance.now();
+    const before = prev.current;
+    if (before && before.length === board.cells.length) {
+      for (let i = 0; i < board.cells.length; i++) {
+        if (before[i] !== EMPTY && board.cells[i] === EMPTY) eatenAt.current.set(i, now);
+      }
+    } else {
+      eatenAt.current.clear();
+    }
+    prev.current = board.cells.slice();
+  }, [board]);
+
+  useEffect(() => {
+    let raf = 0;
+    const draw = () => {
+      const c = canvasRef.current;
+      const { board: b, original: orig, palette: pal } = latest.current;
+      if (c) {
+        const ctx = c.getContext('2d')!;
+        if (c.width !== b.w * CELL || c.height !== b.h * CELL) {
+          c.width = b.w * CELL;
+          c.height = b.h * CELL;
+        }
+        ctx.clearRect(0, 0, c.width, c.height);
+        const now = performance.now();
+        for (let i = 0; i < b.cells.length; i++) {
+          const x = (i % b.w) * CELL;
+          const y = Math.floor(i / b.w) * CELL;
+          const v = b.cells[i];
+          if (v === EMPTY) {
+            if (orig[i] === EMPTY) continue;
+            // ghost of the picture
+            ctx.fillStyle = 'rgba(255,255,255,0.06)';
+            ctx.fillRect(x + 2, y + 2, CELL - 4, CELL - 4);
+            const t0 = eatenAt.current.get(i);
+            if (t0 !== undefined) {
+              const p = (now - t0) / 220;
+              if (p >= 1) eatenAt.current.delete(i);
+              else drawBead(ctx, x, y, pal[orig[i]], 1 - p);
+            }
+            continue;
+          }
+          drawBead(ctx, x, y, pal[v], 1);
+        }
+      }
+      raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="board"
+      width={board.w * CELL}
+      height={board.h * CELL}
+      role="img"
+      aria-label="Pixel food picture"
+    />
+  );
+});
+
+function drawBead(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, scale: number) {
+  const pad = 1 + (1 - scale) * (CELL / 2 - 1);
+  const s = CELL - pad * 2;
+  if (s <= 0) return;
+  ctx.globalAlpha = scale < 1 ? Math.max(0, scale) : 1;
+  ctx.fillStyle = color;
+  ctx.fillRect(x + pad, y + pad, s, s);
+  // soft highlight + shadow for a chunky "bead" look
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.fillRect(x + pad, y + pad, s, Math.max(1, s * 0.18));
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  ctx.fillRect(x + pad, y + pad + s * 0.82, s, s * 0.18);
+  ctx.globalAlpha = 1;
+}

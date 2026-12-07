@@ -1,0 +1,14 @@
+{
+  "name": "Bitebit",
+  "short_name": "Bitebit",
+  "description": "A free, open-source, ad-free pixel-art color-sort puzzle game.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2b1d3a",
+  "theme_color": "#2b1d3a",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
