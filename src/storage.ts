@@ -1,17 +1,24 @@
+import { DEFAULT_PALETTE, isPalette, type PaletteId } from './palettes';
+
 // Tiny wrapper around localStorage that never throws (private mode, blocked storage…).
 const KEY = 'bitebit:v1';
 
 export interface Saved {
   unlocked: number;
   sound: boolean;
+  palette: PaletteId;
 }
 
-const DEFAULTS: Saved = { unlocked: 1, sound: true };
+const DEFAULTS: Saved = { unlocked: 1, sound: true, palette: DEFAULT_PALETTE };
 
 export function load(): Saved {
   try {
-    const raw = localStorage.getItem(KEY);
-    return raw ? { ...DEFAULTS, ...JSON.parse(raw) } : { ...DEFAULTS };
+    const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+    return {
+      unlocked: Number.isInteger(raw.unlocked) && raw.unlocked > 0 ? raw.unlocked : DEFAULTS.unlocked,
+      sound: typeof raw.sound === 'boolean' ? raw.sound : DEFAULTS.sound,
+      palette: isPalette(raw.palette) ? raw.palette : DEFAULTS.palette,
+    };
   } catch {
     return { ...DEFAULTS };
   }
