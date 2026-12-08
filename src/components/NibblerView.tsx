@@ -12,11 +12,12 @@ interface Props {
  * An original round, big-mouthed critter. The body is always the food color (that is
  * the puzzle); every other part takes the active palette's tokens, so the same
  * Nibbler sits naturally on Matcha, Berry, Tide, Espresso or Mono:
- *   --nib-ink  pupils, mouth, and (mixed with the body) outline and badge
+ *   --nib-ink  pupils, mouth, and (mixed with the body) badge
+ *   --nib-line outline mix target; falls back to --nib-ink (dark palettes set a light one)
  *   --nib-eye  eye whites, teeth, badge ring and number
  */
 export const NibblerView = memo(function NibblerView({ color, left, mood = 'idle', size = 52 }: Props) {
-  const edge = `color-mix(in srgb, ${color} 52%, var(--nib-ink))`;
+  const edge = `color-mix(in srgb, ${color} 52%, var(--nib-line, var(--nib-ink)))`;
   const badge = `color-mix(in srgb, ${color} 34%, var(--nib-ink))`;
   const shine = `color-mix(in srgb, ${color} 70%, white)`;
   const ink = { fill: 'var(--nib-ink)' };

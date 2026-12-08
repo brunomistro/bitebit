@@ -132,12 +132,12 @@ export default function App() {
       <div className="home__top">
         <fieldset className="palettes">
           <legend className="visually-hidden">Color palette</legend>
-          <div className="palettes__track">
+          <div className="palettes__track" style={{ ['--n' as string]: PALETTES.length }}>
             {/* One ring slides to the chosen palette. */}
             <span
               className="palettes__thumb"
               aria-hidden="true"
-              style={{ transform: `translateX(${PALETTES.findIndex((p) => p.id === saved.palette) * 38}px)` }}
+              style={{ transform: `translateX(${PALETTES.findIndex((p) => p.id === saved.palette) * 100}%)` }}
             />
             {PALETTES.map((p) => (
               <label key={p.id} className="swatch" title={p.name}>
