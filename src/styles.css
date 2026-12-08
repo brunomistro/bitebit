@@ -73,6 +73,12 @@ span.icon-btn { background: transparent; }
 }
 .tagline { color: var(--muted); margin: 8px 0 0; }
 .home__actions { display: flex; flex-direction: column; gap: 12px; padding-bottom: 12px; }
+.home__repo {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  align-self: center; margin-top: 4px; padding: 8px 12px; border-radius: 999px;
+  color: var(--muted); font-size: 0.9rem; font-weight: 600; text-decoration: none;
+}
+.home__repo:hover, .home__repo:focus-visible { color: var(--ink); background: rgba(255, 255, 255, 0.08); }
 
 /* ---------- level select ---------- */
 .level-grid {
