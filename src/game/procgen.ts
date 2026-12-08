@@ -133,6 +133,22 @@ const CANDY = ['#ff5b8a', '#ffffff', '#ffd84d', '#4cb3e6', '#7ddc6a', '#b57cf2',
 
 const ADJ = ['Juicy', 'Shiny', 'Sweet', 'Happy', 'Sunny', 'Lucky', 'Fancy', 'Tiny', 'Giant', 'Cozy', 'Royal', 'Dreamy'];
 
+/**
+ * Pick up to `n` items whose colors are all clearly different from each other
+ * (and from `avoid`), so details survive `tidy` instead of being merged away.
+ */
+function distinct<T>(r: Rand, pool: readonly T[], n: number, color: (t: T) => string, avoid: string[] = []): T[] {
+  const out: T[] = [];
+  const shuffled = r.shuffle(pool);
+  for (const t of shuffled) {
+    if (out.length >= n) break;
+    const cols = [...out.map(color), ...avoid];
+    if (cols.every((c) => colorDistance(c, color(t)) >= MIN_COLOR_DISTANCE)) out.push(t);
+  }
+  for (const t of shuffled) if (out.length < Math.min(n, 2) && !out.includes(t)) out.push(t);
+  return out;
+}
+
 interface Made {
   name: string;
   pix: Pix;
@@ -239,7 +255,7 @@ const berry: Painter = (r, S) => {
     const step = S > 18 ? 3 : 2.5;
     let row = 0;
     for (let y = y0 + 3; y < y1 - 1; y += step, row++)
-      for (let x = (row % 2) * (step / 2) + 1; x < S; x += step) p.set(x, y, b.seed, on(b.c, dark));
+      for (let x = (row % 2) * (step / 2) + 1; x < S; x += step) p.set(x, y, b.seed!, on(b.c, dark));
   }
   const leaves = r.int(3, 6);
   for (let i = 0; i < leaves; i++) {
@@ -285,7 +301,7 @@ const donut: Painter = (r, S) => {
   p.paint((x, y) => x - cx + (y - cy) > R * 0.85, shade(dough, -0.35), on(dough));
   const decor = r.pick(['Sprinkle', 'Drizzle', 'Dotty', 'Glazed']);
   if (decor === 'Sprinkle' || decor === 'Dotty') {
-    const cols = r.sample(SPRINKLES, decor === 'Dotty' ? 1 : r.int(1, 3));
+    const cols = distinct(r, SPRINKLES, decor === 'Dotty' ? 1 : r.int(1, 3), (c) => c, [g.c, dough]);
     for (let i = 0; i < p.c.length; i++)
       if (p.c[i] === g.c && r.chance(decor === 'Dotty' ? 0.08 : 0.12)) p.c[i] = r.pick(cols);
   } else if (decor === 'Drizzle') {
@@ -374,7 +390,7 @@ const iceCream: Painter = (r, S) => {
   const cx = S / 2;
   if (r.chance(0.4)) {
     // popsicle
-    const fl = r.sample(FLAVORS, 3);
+    const fl = distinct(r, FLAVORS, 3, (f) => f.c);
     const x0 = S * 0.27;
     const x1 = S * 0.73 - 1;
     const y0 = S * 0.06;
@@ -384,7 +400,7 @@ const iceCream: Painter = (r, S) => {
     let name = `${fl[0].n} Popsicle`;
     const style = r.pick(['stripes', 'dip', 'plain']);
     if (style === 'stripes') {
-      const n = r.int(2, 3);
+      const n = Math.min(r.int(2, 3), fl.length);
       for (let i = 1; i < n; i++) p.rect(x0, y0 + ((y1 - y0) * i) / n, x1, y1, fl[i].c, filled);
       name = n === 3 ? 'Rainbow Pop' : `${fl[0].n}-${fl[1].n} Pop`;
     } else if (style === 'dip') {
@@ -400,7 +416,7 @@ const iceCream: Painter = (r, S) => {
     return { name, pix: p };
   }
   // cone with stacked scoops
-  const scoops = S >= 16 ? r.int(1, 3) : r.int(1, 2);
+  let scoops = S >= 16 ? r.int(1, 3) : r.int(1, 2);
   const coneTop = S * 0.58;
   const coneHalf = S * 0.22;
   const cone = '#e9b86a';
@@ -409,7 +425,8 @@ const iceCream: Painter = (r, S) => {
     return t >= 0 && t <= 1 && Math.abs(x - cx) <= coneHalf * (1 - t) + 0.4;
   }, cone);
   p.paint((x, y) => (Math.floor(x) + Math.floor(y)) % 3 === 0 || (Math.floor(x) - Math.floor(y) + 99) % 3 === 0, '#a8682a', on(cone));
-  const fl = r.sample(FLAVORS, scoops);
+  const fl = distinct(r, FLAVORS, scoops, (f) => f.c);
+  scoops = fl.length;
   const rs = Math.min(S * 0.24, (coneTop - 1) / (scoops * 1.55 + 0.2));
   let y = coneTop - rs * 0.55;
   for (let i = 0; i < scoops; i++) {
@@ -546,18 +563,32 @@ const sushi: Painter = (r, S) => {
   if (r.chance(0.35)) {
     // nigiri, side view
     const f = r.pick(FISH.filter((x) => x.n !== 'Cucumber'));
-    const W = S * 0.9;
+    const W = S * r.range(0.72, 0.94);
     const x0 = cx - W / 2;
-    p.ellipse(cx, cy + S * 0.12, W / 2, S * 0.2, RICE);
-    p.ellipse(cx, cy - S * 0.06, W / 2 + 0.5, S * 0.14, f.c);
-    p.rect(0, cy - S * 0.06 + 1, S, S, null, on(f.c));
-    const stripes = r.int(3, 5);
+    const riceH = S * r.range(0.15, 0.24);
+    const fishH = S * r.range(0.1, 0.17);
+    const fishY = cy - S * r.range(0.02, 0.1);
+    p.ellipse(cx, fishY + riceH * 0.9, W / 2 - r.range(0, 1.5), riceH, RICE);
+    p.ellipse(cx + r.range(-1, 1), fishY, W / 2 + r.range(0, 1.5), fishH, f.c);
+    p.rect(0, fishY + 1, S, S, null, on(f.c));
+    const stripes = r.int(2, 6);
+    const tilt = r.range(0.03, 0.12) * S;
     for (let i = 1; i <= stripes; i++) {
       const x = x0 + (W * i) / (stripes + 1);
-      p.line(x, cy - S * 0.18, x + S * 0.08, cy - S * 0.02, shade(f.c, 0.5), on(f.c));
+      p.line(x, fishY - fishH, x + tilt, fishY, shade(f.c, 0.5), on(f.c));
     }
-    if (r.chance(0.5)) p.rect(cx - S * 0.1, cy - S * 0.08, cx + S * 0.1, cy + S * 0.3, NORI, filled);
-    return { name: `${f.n} Nigiri`, pix: p };
+    let name = `${f.n} Nigiri`;
+    if (r.chance(0.5)) {
+      const bw = S * r.range(0.06, 0.14);
+      p.rect(cx - bw, fishY - fishH * 0.5, cx + bw, fishY + riceH * 1.6, NORI, filled);
+      name = `Wrapped ${f.n} Nigiri`;
+    }
+    const garnish = r.pick([null, '#ff7043', '#7cc843', '#f7f3ea']);
+    if (garnish) {
+      for (let x = cx - W * 0.3; x < cx + W * 0.3; x += r.range(1.5, 3)) p.set(x, fishY - fishH, garnish);
+      name = garnish === '#ff7043' ? `${f.n} & Roe Nigiri` : garnish === '#7cc843' ? `Scallion ${f.n} Nigiri` : name;
+    }
+    return { name, pix: p };
   }
   const R = S * 0.47;
   const inside = r.chance(0.35);
@@ -585,7 +616,7 @@ function unitRing(S: number) {
 
 const candy: Painter = (r, S) => {
   const p = new Pix(S, S);
-  const cols = r.sample(CANDY, r.int(2, 3));
+  const cols = distinct(r, CANDY, r.int(2, 3), (c) => c);
   const cx = S / 2;
   if (r.chance(0.6)) {
     // swirl lollipop
@@ -621,18 +652,35 @@ const candy: Painter = (r, S) => {
     return { name: cols.length === 3 ? 'Rainbow Lollipop' : 'Swirl Lollipop', pix: p };
   }
   // wrapped candy
-  const cy = S / 2;
-  const rx = S * 0.27;
-  const ry = S * 0.2;
+  const cy = S / 2 + r.range(-1, 1);
+  const rx = S * r.range(0.24, 0.3);
+  const ry = S * r.range(0.18, 0.25);
+  const endLen = S * r.range(0.14, 0.24);
+  const flare = r.range(0.5, 1.1);
   p.ellipse(cx, cy, rx, ry, cols[0]);
   for (const s of [-1, 1]) {
     p.paint((x, y) => {
       const t = (x - cx) * s - rx * 0.8;
-      return t >= 0 && t <= S * 0.22 && Math.abs(y - cy) <= 1 + t * 0.9;
+      return t >= 0 && t <= endLen && Math.abs(y - cy) <= 1 + t * flare;
     }, cols[1]);
   }
-  p.paint((x, y) => Math.floor((x + y) / 2.5) % 2 === 0, cols[2] ?? shade(cols[0], 0.5), on(cols[0]));
-  return { name: 'Striped Candy', pix: p };
+  const pattern = r.pick(['diag', 'bands', 'dots', 'zigzag'] as const);
+  const period = r.range(2, 3.5);
+  const pc = cols[2] ?? cols[1];
+  p.paint(
+    (x, y) =>
+      pattern === 'diag'
+        ? Math.floor((x + y) / period) % 2 === 0
+        : pattern === 'bands'
+          ? Math.floor(x / period) % 2 === 0
+          : pattern === 'dots'
+            ? Math.floor(x) % 3 === 0 && Math.floor(y) % 3 === 0
+            : Math.floor((x + Math.abs((y % 4) - 2)) / period) % 2 === 0,
+    pc,
+    on(cols[0]),
+  );
+  const names = { diag: 'Striped Candy', bands: 'Banded Candy', dots: 'Polka Candy', zigzag: 'Zigzag Candy' };
+  return { name: names[pattern], pix: p };
 };
 
 const DRINKS = [
@@ -696,7 +744,7 @@ const drink: Painter = (r, S) => {
 const PIES = [
   { n: 'Cherry', c: '#c0392b' },
   { n: 'Blueberry', c: '#4a5fd1' },
-  { n: 'Apple', c: '#e9c46a' },
+  { n: 'Apple', c: '#f7e08a' },
   { n: 'Pumpkin', c: '#e07b39' },
 ];
 const TOPPINGS = [
@@ -739,18 +787,40 @@ const round: Painter = (r, S) => {
         p.line(cx, cy, cx + Math.cos(a) * R, cy + Math.sin(a) * R, null);
       }
     }
-    return { name: `${tops.map((t) => t.n).join(' & ')} Pizza`, pix: p };
+    const missing = r.chance(0.35);
+    if (missing) cutSector(p, r, cx, cy, R);
+    return { name: `${tops.map((t) => t.n).join(' & ')} Pizza${missing ? ' (minus one)' : ''}`, pix: p };
   }
   if (kind === 'pie') {
     const f = r.pick(PIES);
-    const crust = '#d9a15b';
-    const k = r.int(10, 16);
-    p.paint((x, y) => Math.hypot(x - cx, y - cy) <= R * (0.94 + 0.06 * Math.sin(Math.atan2(y - cy, x - cx) * k)), crust);
-    p.circle(cx, cy, R - unitRing(S) - 0.6, f.c);
-    const gap = r.pick([3, 4]);
-    if (r.chance(0.7)) p.paint((x, y) => Math.floor(x) % gap === 0 || Math.floor(y) % gap === 0, crust, on(f.c));
-    else p.speckle(r, 0.1, shade(f.c, 0.45), on(f.c));
-    return { name: `${f.n} Pie`, pix: p };
+    const crusts = ['#d9a15b', '#c98444', '#e6b878', '#9a6233'].filter((c) => colorDistance(c, f.c) >= MIN_COLOR_DISTANCE);
+    const crust = r.pick(crusts.length ? crusts : ['#9a6233']);
+    const k = r.int(8, 18);
+    const amp = r.range(0.03, 0.08);
+    const ph = r.range(0, 6);
+    p.paint((x, y) => Math.hypot(x - cx, y - cy) <= R * (1 - amp + amp * Math.sin(Math.atan2(y - cy, x - cx) * k + ph)), crust);
+    p.circle(cx, cy, R - unitRing(S) - r.range(0.3, 1.2), f.c);
+    const top = r.pick(['lattice', 'diagonal', 'vents', 'crumble'] as const);
+    const gap = r.int(3, 5);
+    const ox = r.int(0, gap - 1);
+    const oy = r.int(0, gap - 1);
+    if (top === 'lattice')
+      p.paint((x, y) => (Math.floor(x) + ox) % gap === 0 || (Math.floor(y) + oy) % gap === 0, crust, on(f.c));
+    else if (top === 'diagonal')
+      p.paint((x, y) => (Math.floor(x) + Math.floor(y) + ox) % gap === 0 || (Math.floor(x) - Math.floor(y) + 99 + oy) % gap === 0, crust, on(f.c));
+    else if (top === 'vents') {
+      p.circle(cx, cy, R - unitRing(S) - 1, crust, on(f.c));
+      const n = r.int(3, 6);
+      const a0 = r.range(0, 6);
+      for (let i = 0; i < n; i++) {
+        const a = a0 + (i / n) * Math.PI * 2;
+        p.line(cx + Math.cos(a) * 1.5, cy + Math.sin(a) * 1.5, cx + Math.cos(a) * R * 0.5, cy + Math.sin(a) * R * 0.5, f.c);
+      }
+    } else p.speckle(r, r.range(0.25, 0.45), crust, on(f.c));
+    const missing = r.chance(0.35);
+    if (missing) cutSector(p, r, cx, cy, R);
+    const style = { lattice: 'Lattice', diagonal: 'Criss-Cross', vents: 'Covered', crumble: 'Crumble' }[top];
+    return { name: `${f.n} ${style} Pie`, pix: p };
   }
   const dough = r.pick(['#d9a066', '#6b3b25', '#f2d49b']);
   const chip = dough === '#6b3b25' ? '#fbf3e0' : r.chance(0.7) ? '#4a2a18' : r.pick(SPRINKLES);
@@ -769,7 +839,7 @@ const round: Painter = (r, S) => {
 
 const CITRUS = [
   { n: 'Orange', rind: '#e8771e', flesh: '#ffa33d' },
-  { n: 'Lemon', rind: '#e8c21e', flesh: '#fff07a' },
+  { n: 'Lemon', rind: '#d9a81e', flesh: '#ffd93d' },
   { n: 'Lime', rind: '#3f9d3f', flesh: '#b5e36a' },
   { n: 'Grapefruit', rind: '#f08a4b', flesh: '#ff6f7d' },
   { n: 'Blood Orange', rind: '#d9542b', flesh: '#b0213a' },
@@ -779,66 +849,114 @@ const slice: Painter = (r, S) => {
   const p = new Pix(S, S);
   const cx = S / 2;
   const kind = r.pick(['citrus', 'kiwi', 'melon']);
+  // Shape of the cut: a full round, a half moon, or a narrow wedge.
+  const shape = r.pick(['round', 'half', 'wedge'] as const);
+  const spread = r.range(0.45, 0.75); // wedge half-angle (radians)
+  const turn = r.range(-0.4, 0.4);
+  const R = S * r.range(0.42, 0.48);
+  const cy = shape === 'round' ? S / 2 : S * 0.12;
+  const R2 = shape === 'wedge' ? S * 0.86 : R;
+  const inShape = (x: number, y: number, inset: number) => {
+    const d = Math.hypot(x - cx, y - cy);
+    if (d > R2 - inset) return false;
+    if (shape === 'round') return true;
+    if (shape === 'half') return y >= cy + inset * 0.5;
+    const a = Math.atan2(y - cy, x - cx) - Math.PI / 2 - turn;
+    return Math.abs(a) <= spread - inset / Math.max(d, 1);
+  };
+  const rind = r.chance(0.5) ? 1.2 : 2;
+  const suffix = { round: 'Round', half: 'Half', wedge: 'Wedge' }[shape];
   if (kind === 'melon') {
     const m = r.pick([
-      { n: 'Watermelon Wedge', rind: '#2f8a3e', pith: '#bfe39a', flesh: '#ef4f5f', seed: '#2a2230' },
-      { n: 'Cantaloupe Wedge', rind: '#8c9a5b', pith: '#d6e6a8', flesh: '#ffa45c', seed: '#f7e3b5' },
-      { n: 'Honeydew Wedge', rind: '#a8c95a', pith: '#f1f7d0', flesh: '#c6ec8f', seed: '#f7f0d0' },
+      { n: 'Watermelon', rind: '#2f8a3e', pith: '#bfe39a', flesh: '#ef4f5f', seed: '#2a2230' },
+      { n: 'Yellow Watermelon', rind: '#2f8a3e', pith: '#e9f5c7', flesh: '#ffd84d', seed: '#2a2230' },
+      { n: 'Cantaloupe', rind: '#8c9a5b', pith: '#d6e6a8', flesh: '#ffa45c', seed: '#7a4a2a' },
+      { n: 'Honeydew', rind: '#5f8f2e', pith: '#f1f7d0', flesh: '#b7e07a', seed: '#8a6a3a' },
     ]);
-    const cy = S * 0.2;
-    const R = S * 0.48;
-    p.paint((x, y) => y >= cy && Math.hypot(x - cx, y - cy) <= R, m.rind);
-    p.paint((x, y) => y >= cy && Math.hypot(x - cx, y - cy) <= R - 1.2, m.pith);
-    p.paint((x, y) => y >= cy && Math.hypot(x - cx, y - cy) <= R - 2.4, m.flesh);
-    for (let i = 0; i < S * 0.5; i++) {
-      const a = r.range(0.25, Math.PI - 0.25);
-      const d = r.range(R * 0.25, R - 4);
-      p.set(cx + Math.cos(a) * d, cy + Math.sin(a) * d, m.seed, on(m.flesh));
+    p.paint((x, y) => inShape(x, y, 0), m.rind);
+    p.paint((x, y) => inShape(x, y, rind), m.pith);
+    p.paint((x, y) => inShape(x, y, rind + 1.2), m.flesh);
+    const seeds = Math.round(S * r.range(0.3, 0.9));
+    for (let i = 0; i < seeds; i++) {
+      const x = r.range(0, S);
+      const y = r.range(0, S);
+      p.rect(x, y, x, y + (S > 18 && r.chance(0.5) ? 1 : 0), m.seed, on(m.flesh));
     }
-    return { name: m.n, pix: p };
+    if (r.chance(0.3)) p.speckle(r, 0.05, shade(m.flesh, 0.4), on(m.flesh));
+    return { name: `${m.n} ${suffix}`, pix: p };
   }
-  const cy = S / 2;
-  const R = S * 0.47;
   if (kind === 'kiwi') {
-    p.circle(cx, cy, R, '#8a6a3a');
-    p.circle(cx, cy, R - 1, '#8bc34a');
-    p.ellipse(cx, cy, R * 0.32, R * 0.22, '#eef7c8');
-    const n = r.int(10, 16);
+    const gold = r.chance(0.3);
+    const flesh = gold ? '#ffd23f' : '#8bc34a';
+    p.paint((x, y) => inShape(x, y, 0), '#8a6a3a');
+    p.paint((x, y) => inShape(x, y, 1), flesh);
+    const ccy = shape === 'round' ? cy : cy + R * 0.15;
+    p.ellipse(cx, ccy, R * r.range(0.22, 0.36), R * r.range(0.16, 0.26), '#f6f9e0', on(flesh));
+    const n = r.int(9, 18);
+    const ring = r.range(0.38, 0.55);
     for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      p.set(cx + Math.cos(a) * R * 0.45, cy + Math.sin(a) * R * 0.45 * 0.8, '#2a2230');
+      const a = (i / n) * Math.PI * 2 + r.range(-0.1, 0.1);
+      p.set(cx + Math.cos(a) * R * ring, ccy + Math.sin(a) * R * ring * 0.85, '#2a2230', on(flesh));
     }
-    p.paint((x, y) => Math.hypot(x - cx, y - cy) < R - 2 && Math.hypot(x - cx, y - cy) > R * 0.6, shade('#8bc34a', 0.4), (c) => c === '#8bc34a' && r.chance(0.15));
-    return { name: 'Kiwi Slice', pix: p };
+    p.speckle(r, r.range(0.05, 0.2), shade(flesh, 0.4), on(flesh));
+    return { name: `${gold ? 'Golden ' : ''}Kiwi ${suffix}`, pix: p };
   }
   const c = r.pick(CITRUS);
   const pith = '#fff4d6';
-  p.circle(cx, cy, R, c.rind);
-  p.circle(cx, cy, R - 1.2, pith);
-  p.circle(cx, cy, R - 2.2, c.flesh);
-  const seg = r.int(8, 12);
+  p.paint((x, y) => inShape(x, y, 0), c.rind);
+  p.paint((x, y) => inShape(x, y, rind), pith);
+  p.paint((x, y) => inShape(x, y, rind + 1), c.flesh);
+  const seg = r.int(7, 13);
   const off = r.range(0, 1);
   for (let i = 0; i < seg; i++) {
     const a = ((i + off) / seg) * Math.PI * 2;
-    p.line(cx, cy, cx + Math.cos(a) * (R - 2), cy + Math.sin(a) * (R - 2), pith, on(c.flesh));
+    p.line(cx, cy, cx + Math.cos(a) * R2, cy + Math.sin(a) * R2, pith, on(c.flesh));
   }
-  p.circle(cx, cy, 1.2, pith);
-  if (r.chance(0.5)) p.speckle(r, 0.08, shade(c.flesh, 0.45), on(c.flesh));
-  return { name: `${c.n} Slice`, pix: p };
+  p.circle(cx, cy, r.range(1, 2), pith, filled);
+  if (r.chance(0.6)) p.speckle(r, r.range(0.05, 0.12), shade(c.flesh, 0.45), on(c.flesh));
+  return { name: `${c.n} ${suffix}`, pix: p };
 };
 
-export const ARCHETYPES: { id: string; paint: Painter }[] = [
-  { id: 'fruit', paint: fruit },
-  { id: 'berry', paint: berry },
-  { id: 'donut', paint: donut },
-  { id: 'cake', paint: cake },
-  { id: 'iceCream', paint: iceCream },
-  { id: 'stack', paint: stack },
-  { id: 'sushi', paint: sushi },
-  { id: 'candy', paint: candy },
-  { id: 'drink', paint: drink },
-  { id: 'round', paint: round },
-  { id: 'slice', paint: slice },
+/** Remove one slice (a pie/pizza wedge) – someone already had a bite! */
+function cutSector(p: Pix, r: Rand, cx: number, cy: number, R: number) {
+  const a0 = r.range(0, Math.PI * 2);
+  const w = r.range(0.5, 1);
+  p.paint((x, y) => {
+    let a = Math.atan2(y - cy, x - cx) - a0;
+    a = Math.atan2(Math.sin(a), Math.cos(a));
+    return Math.abs(a) < w / 2 && Math.hypot(x - cx, y - cy) <= R + 1;
+  }, null);
+}
+
+/** Take one or two round bites out of the edge of any food. */
+function biteMarks(p: Pix, r: Rand) {
+  const edge: [number, number][] = [];
+  for (let y = 0; y < p.h; y++)
+    for (let x = 0; x < p.w; x++)
+      if (p.get(x, y) && (!p.get(x - 1, y) || !p.get(x + 1, y) || !p.get(x, y - 1) || !p.get(x, y + 1))) edge.push([x, y]);
+  if (edge.length < 20) return;
+  const n = r.int(1, 2);
+  const rad = Math.max(1.6, Math.min(p.w, p.h) * r.range(0.07, 0.12));
+  for (let i = 0; i < n; i++) {
+    const [x, y] = r.pick(edge);
+    // a "bite" is a few overlapping circles, like teeth marks
+    for (let k = -1; k <= 1; k++) p.circle(x + 0.5 + k * rad * 0.7, y + 0.5, rad, null);
+  }
+}
+
+/** `bite`: whether a random bite mark may be taken out of the picture. */
+export const ARCHETYPES: { id: string; paint: Painter; bite: boolean }[] = [
+  { id: 'fruit', paint: fruit, bite: true },
+  { id: 'berry', paint: berry, bite: true },
+  { id: 'donut', paint: donut, bite: true },
+  { id: 'cake', paint: cake, bite: true },
+  { id: 'iceCream', paint: iceCream, bite: false },
+  { id: 'stack', paint: stack, bite: true },
+  { id: 'sushi', paint: sushi, bite: true },
+  { id: 'candy', paint: candy, bite: false },
+  { id: 'drink', paint: drink, bite: false },
+  { id: 'round', paint: round, bite: true },
+  { id: 'slice', paint: slice, bite: true },
 ];
 
 // ---------------------------------------------------------------------------
@@ -929,6 +1047,8 @@ export function generateFood(o: GenOptions): Sprite {
   const a = ARCHETYPES.find((x) => x.id === o.archetype) ?? ARCHETYPES[0];
   const { name, pix } = a.paint(r, o.size);
   if (r.chance(0.5)) pix.mirror();
+  const bitten = a.bite && o.size >= 14 && r.chance(0.2);
+  if (bitten) biteMarks(pix, r);
   tidy(pix, o.maxColors);
-  return toSprite(pix, name);
+  return toSprite(pix, bitten ? `Nibbled ${name}` : name);
 }

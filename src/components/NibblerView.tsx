@@ -2,7 +2,8 @@ import { memo } from 'react';
 
 interface Props {
   color: string;
-  left: number;
+  /** Bites left, or '?' for a hidden (mystery) Nibbler. */
+  left: number | string;
   mood?: 'idle' | 'eating' | 'sleepy';
   size?: number;
 }
@@ -28,7 +29,7 @@ export const NibblerView = memo(function NibblerView({ color, left, mood = 'idle
       width={size}
       height={size}
       viewBox="0 0 64 64"
-      aria-label={`Nibbler, ${left} bites left`}
+      aria-label={left === '?' ? 'Hidden Nibbler' : `Nibbler, ${left} bites left`}
     >
       {/* feet */}
       <ellipse cx="22" cy="58" rx="7" ry="4" fill={dark} />

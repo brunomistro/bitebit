@@ -12,7 +12,7 @@ Built with React + TypeScript + Vite. Runs in any mobile or desktop browser, ins
 2. Each Nibbler eats pixels of **its own color**, but only pixels that touch the *outside* of the picture.
 3. The badge shows how many pixels it still wants. Once full, it leaves and frees its slot.
 4. If every slot is full and nobody can reach their food, you're **jammed**. Pick your order carefully!
-5. Clear the whole picture to win. Each level gives you one free **extra slot** booster (no ads needed 😉).
+5. Clear the whole picture to win. There are no boosters: every level has **4 or 5 slots** and **4 or 5 Nibbler columns**, and they get tighter as you progress (see Levels below).
 
 ## Run it
 
@@ -39,12 +39,33 @@ npm run build && npx cap add android && npx cap open android   # build the APK i
 
 That APK can be distributed through F-Droid or as a direct download.
 
+## Levels
+
+- **Levels 1–13** are hand-drawn and work as a tutorial.
+- **Level 14 onward never repeats.** Every picture comes from a procedural food generator (`src/game/procgen.ts`) with 11 food families: fruit, berries, donuts, cakes, ice cream, burgers and pancakes, sushi, candy, drinks, pizza/pie/cookies, and citrus/melon slices. Each family has many random choices for shape, flavor, colors, toppings and patterns. Bite marks and missing slices add even more variety.
+- Food families are dealt from a shuffled deck: each one shows up once per 11 levels and never twice in a row.
+- Every new picture is checked against all earlier ones and re-rolled if it is a repeat. Levels are seeded by their number, so level N is the same for everyone.
+- A colour pass merges colours that are too similar to tell apart, which matters in a colour-matching game.
+- **Slots and columns** follow fixed tiers, with no randomness. Each level's difficulty picks one:
+
+  | Tier | Slots | Columns | Regular levels |
+  | --- | --- | --- | --- |
+  | Easy | 5 | 5 | 1–10 (and every Snack) |
+  | Medium | 5 | 4 | 11–30 |
+  | Hard | 4 | 5 | 31–60 |
+  | Expert | 4 | 4 | 61 and up |
+
+  Feasts are one tier harder than the levels around them, and Mystery levels one tier easier. Columns tighten before slots because running out of slots is what jams you.
+- **Level types:** every 5th level is a *Snack* (small, roomy), every 10th a *Feast* (big, more columns), and about a quarter of the rest are *Mystery* levels where only the front Nibbler of each column is visible.
+
 ## Project layout
 
 | Path | What |
 | --- | --- |
-| `src/game/engine.ts` | Pure game rules: exposure, eating, jams, boosters. No React. |
-| `src/game/levels.ts` | Difficulty curve and the level generator (every level is provably solvable). |
+| `src/game/engine.ts` | Pure game rules: exposure, eating, jams. No React. |
+| `src/game/levels.ts` | Difficulty curve, level types, and the Nibbler generator (every level is provably solvable). |
+| `src/game/procgen.ts` | Procedural pixel-food painter for the endless levels. |
+| `src/game/rng.ts` | Seeded random numbers. |
 | `src/game/art.ts` | The pixel-art food sprites, drawn as text. **Add your own here!** |
 | `src/components/` | React UI: board canvas, Nibbler critters, game screen. |
 | `src/audio.ts` | Procedural WebAudio sound effects (no audio files). |

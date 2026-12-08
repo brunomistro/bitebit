@@ -189,3 +189,16 @@ span.icon-btn { background: transparent; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* ---------- level type tags ---------- */
+.tag, .tile-tag {
+  display: inline-block; font-style: normal; font-weight: 800; font-size: 0.68rem;
+  letter-spacing: 0.04em; text-transform: uppercase; border-radius: 99px; padding: 2px 7px;
+  color: #2b1d3a; background: var(--accent);
+}
+.tag { margin-left: 6px; vertical-align: 1px; }
+.level-tile { position: relative; }
+.tile-tag { position: absolute; top: -6px; right: -4px; font-size: 0.58rem; padding: 2px 5px; }
+.tag--snack { background: #7ddc6a; }
+.tag--feast { background: #ff8a5b; }
+.tag--mystery { background: #b9a3ff; }

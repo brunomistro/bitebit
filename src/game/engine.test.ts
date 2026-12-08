@@ -30,7 +30,7 @@ describe('engine', () => {
     expect(s.slots.every((x) => x === null)).toBe(true);
   });
 
-  it('detects a jam and the extra slot booster revives it', () => {
+  it('detects a jam (and the engine can still add a slot for prototypes)', () => {
     // Color 1 is buried under color 0 – sending the color-1 Nibbler first jams the only slot.
     const b = makeBoard(3, 3, [0, 0, 0, 0, 1, 0, 0, 0, 0]);
     let s = newGame(b, [[{ id: 1, color: 1, appetite: 1, eaten: 0 }], [{ id: 2, color: 0, appetite: 8, eaten: 0 }]], 1);

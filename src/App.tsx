@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Game } from './components/Game';
+import { Game, KIND_LABEL } from './components/Game';
 import { NibblerView } from './components/NibblerView';
 import { SpriteThumb } from './components/SpriteThumb';
 import { HANDMADE_LEVELS, levelConfig } from './game/levels';
@@ -35,6 +35,7 @@ export default function App() {
         key={screen.level}
         levelNumber={screen.level}
         onExit={() => setScreen({ name: 'levels' })}
+        onHome={() => setScreen({ name: 'home' })}
         onWin={(n) => setSaved((s) => ({ ...s, unlocked: Math.max(s.unlocked, n + 1) }))}
         onNext={() => setScreen({ name: 'game', level: screen.level + 1 })}
       />
@@ -69,6 +70,7 @@ export default function App() {
                 }}
               >
                 <SpriteThumb sprite={cfg.sprite} size={48} locked={locked} />
+                {cfg.kind !== 'classic' && <i className={`tile-tag tag--${cfg.kind}`}>{KIND_LABEL[cfg.kind]}</i>}
                 <span>{locked ? '🔒' : n}</span>
               </button>
             );
@@ -97,6 +99,10 @@ export default function App() {
             <li>Nibblers eat pixels of their own color, but only pixels touching the outside of the picture.</li>
             <li>The number is how many pixels a Nibbler still wants. Once full, it leaves and frees its slot.</li>
             <li>If every slot is full and nobody can reach their food, you're jammed. Plan which color to send first!</li>
+            <li>
+              After the tutorial, every level is a brand-new food picture. Watch for <b>Snack</b> levels (a breather),{' '}
+              <b>Feast</b> levels (big and tricky) and <b>Mystery</b> levels, where only the front Nibbler of each column is visible.
+            </li>
           </ol>
           <h2>Free forever</h2>
           <p>
