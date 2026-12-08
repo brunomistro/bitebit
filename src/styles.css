@@ -224,7 +224,7 @@ a { color: inherit; }
   box-shadow: var(--shadow);
   transition: transform 140ms var(--ease-out), background-color 150ms ease;
 }
-.chip:active { transform: scale(0.94); }
+.chip:active { transform: scale(0.95); }
 .chip--ghost { background: transparent; box-shadow: none; pointer-events: none; }
 /* The ghost only balances the header; on very narrow screens (or big zoom) the title needs its room. */
 @media (max-width: 300px) { .chip--ghost { display: none; } }
@@ -368,7 +368,7 @@ a { color: inherit; }
   cursor: pointer;
   transition: transform 140ms var(--ease-out);
 }
-.swatch:active { transform: scale(0.92); }
+.swatch:active { transform: scale(0.95); }
 .swatch:has(input:focus-visible) .swatch__chip { outline: 3px solid var(--focus); outline-offset: 6px; }
 /* Tokens here are the swatch's own palette: its page color rings its board tile. */
 .swatch__chip {
@@ -593,7 +593,7 @@ a { color: inherit; }
   transition: transform 140ms var(--ease-out), color 150ms ease;
 }
 .slot--add .icon { width: 22px; height: 22px; }
-.slot--add:active { transform: scale(0.94); }
+.slot--add:active { transform: scale(0.95); }
 @media (hover: hover) and (pointer: fine) {
   .slot--add:hover { color: var(--ink); }
 }
@@ -625,7 +625,7 @@ a { color: inherit; }
 }
 .queue:active:not(:disabled) { transform: scale(0.96); }
 .queue:disabled { background: transparent; box-shadow: inset 0 0 0 2px var(--line); }
-.queue--nope { animation: nope 280ms ease-out; }
+.queue--nope { animation: nope 280ms var(--ease-out); }
 @keyframes nope {
   20%, 60% { transform: translateX(-5px); }
   40%, 80% { transform: translateX(5px); }
@@ -650,6 +650,8 @@ a { color: inherit; }
   filter: brightness(calc(1 - var(--i) * var(--nib-dim))) saturate(calc(1 - var(--i) * 0.12));
 }
 .queue__item:first-child { margin-top: 0; }
+/* Only the head Nibbler breathes; the ones waiting behind hold still (less motion, fewer repaints under the filter). */
+.queue__item:not(:first-child) .nibbler__body { animation: none; }
 .queue__item .nibbler { width: 100%; height: auto; }
 /* The head left: everyone moves up one place, so nobody teleports. */
 @keyframes stack-advance {
@@ -670,7 +672,7 @@ a { color: inherit; }
   align-items: flex-end;
   justify-content: center;
   background: var(--scrim);
-  animation: fade 240ms ease-out;
+  animation: fade 240ms var(--ease-out);
 }
 .sheet {
   width: min(480px, 100%);
@@ -697,7 +699,7 @@ a { color: inherit; }
 .sheet__actions .btn { flex: 1; }
 
 /* In-place actions (Try again, Add a slot) send the sheet back the way it came. */
-.scrim--closing { pointer-events: none; animation: fade-out 200ms ease-out forwards; }
+.scrim--closing { pointer-events: none; animation: fade-out 200ms var(--ease-out) forwards; }
 .scrim--closing .sheet { animation: sheet-out 200ms var(--ease-sheet) forwards; }
 
 @keyframes fade { from { opacity: 0; } }

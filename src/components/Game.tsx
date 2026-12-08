@@ -57,13 +57,18 @@ export function Game({ levelNumber: requested, onExit, onWin, onNext }: Props) {
   const level = useMemo(() => devLevel() ?? buildLevel(levelConfig(levelNumber)), [levelNumber]);
   const [state, send] = useReducer(reducer, level, (l) => newGame(l.board, l.columns, l.config.slots));
   const [shake, setShake] = useState<number | null>(null);
+  const shakeTimer = useRef(0);
   const [closing, setClosing] = useState(false);
   const closeTimer = useRef(0);
-  useEffect(() => () => clearTimeout(closeTimer.current), []);
+  useEffect(() => () => {
+    clearTimeout(closeTimer.current);
+    clearTimeout(shakeTimer.current);
+  }, []);
   const boardRef = useRef<BoardHandle>(null);
   const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
   const fxRef = useRef<HTMLCanvasElement>(null);
   const particles = useRef<Particle[]>([]);
+  const wakeFx = useRef<() => void>(() => {});
 
   useEffect(() => send({ type: 'reset', level }), [level]);
 
@@ -94,6 +99,7 @@ export function Game({ levelNumber: requested, onExit, onWin, onNext }: Props) {
           t0: now,
         });
       }
+      wakeFx.current();
     }
     if (state.lastFull.length) sfx.full();
   }, [state.tick]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -134,10 +140,16 @@ export function Game({ levelNumber: requested, onExit, onWin, onNext }: Props) {
           ctx.fillRect(x - s / 2, y - s / 2, s, s);
         }
       }
-      raf = requestAnimationFrame(draw);
+      // Run only while crumbs are flying; the last frame clears the canvas, then the loop sleeps.
+      raf = particles.current.length ? requestAnimationFrame(draw) : 0;
     };
-    raf = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(raf);
+    wakeFx.current = () => {
+      if (!raf) raf = requestAnimationFrame(draw);
+    };
+    return () => {
+      cancelAnimationFrame(raf);
+      wakeFx.current = () => {};
+    };
   }, []);
 
   const stuck = stuckSlots(state);
@@ -153,7 +165,8 @@ export function Game({ levelNumber: requested, onExit, onWin, onNext }: Props) {
     } else if (state.status === 'playing') {
       sfx.nope();
       setShake(c);
-      setTimeout(() => setShake(null), 300);
+      clearTimeout(shakeTimer.current); // a second refused tap gets its full shake
+      shakeTimer.current = window.setTimeout(() => setShake(null), 300);
     }
   };
 

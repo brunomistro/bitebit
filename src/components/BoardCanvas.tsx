@@ -19,6 +19,7 @@ export interface BoardHandle {
 export const BoardCanvas = forwardRef<BoardHandle, Props>(function BoardCanvas({ board, original, palette }, ref) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const eatenAt = useRef(new Map<number, number>());
+  const wake = useRef<() => void>(() => {});
   const prev = useRef<number[] | null>(null);
   const latest = useRef({ board, original, palette });
   latest.current = { board, original, palette };
@@ -82,11 +83,20 @@ export const BoardCanvas = forwardRef<BoardHandle, Props>(function BoardCanvas({
           drawBead(ctx, x, y, pal[v], 1);
         }
       }
-      raf = requestAnimationFrame(draw);
+      // Keep drawing only while an eaten pixel is still fading out; otherwise sleep until the board changes.
+      raf = eatenAt.current.size ? requestAnimationFrame(draw) : 0;
     };
-    raf = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(raf);
+    wake.current = () => {
+      if (!raf) raf = requestAnimationFrame(draw);
+    };
+    wake.current();
+    return () => {
+      cancelAnimationFrame(raf);
+      wake.current = () => {};
+    };
   }, []);
+
+  useEffect(() => wake.current(), [board, original, palette]);
 
   return (
     <canvas
