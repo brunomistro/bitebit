@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Game } from './components/Game';
+import { HowToPlay } from './components/HowToPlay';
 import { NibblerView } from './components/NibblerView';
 import { SpriteThumb } from './components/SpriteThumb';
 import { BackIcon, CheckIcon, GitHubIcon, LockIcon, SoundIcon } from './components/Icons';
@@ -9,7 +10,7 @@ import { applyPalette, PALETTES } from './palettes';
 import { setSoundEnabled, sfx } from './audio';
 import { devUnlocked } from './dev/fixtures';
 
-type Screen = { name: 'home' } | { name: 'levels' } | { name: 'game'; level: number } | { name: 'about' };
+type Screen = { name: 'home' } | { name: 'levels' } | { name: 'game'; level: number } | { name: 'help' };
 
 const REPO_URL = 'https://github.com/brunomistro/bitebit';
 
@@ -102,38 +103,26 @@ export default function App() {
     );
   }
 
-  if (screen.name === 'about') {
+  if (screen.name === 'help') {
     return (
       <div className="page">
         <header className="hud">
           {backHome}
           <div className="status status--plain">
             <span className="status__text">
-              <strong>About</strong>
-              <span>How to play</span>
+              <strong>How to play</strong>
+              <span>Five quick steps</span>
             </span>
           </div>
           <span className="chip chip--ghost" aria-hidden="true" />
         </header>
-        <div className="about">
-          <h2>How to play</h2>
-          <ol>
-            <li>Tap a queue to send its front Nibbler to a waiting slot.</li>
-            <li>Nibblers eat pixels of their own color, but only pixels touching the outside of the picture.</li>
-            <li>The number is how many pixels a Nibbler still wants. Once full, it leaves and frees its slot.</li>
-            <li>If every slot is full and nobody can reach their food, you're jammed. Plan which color to send first!</li>
-          </ol>
-          <h2>Free forever</h2>
-          <p>
-            Bitebit is free and open-source software under the MIT license. No ads, no tracking, no in-app purchases,
-            no accounts. Progress is stored only on your device.
-          </p>
-          <p>
-            <a href={REPO_URL} target="_blank" rel="noreferrer">
-              Source code
-            </a>
-          </p>
-        </div>
+        <HowToPlay
+          repoUrl={REPO_URL}
+          onPlay={() => {
+            sfx.tap();
+            setScreen({ name: 'game', level: unlocked });
+          }}
+        />
       </div>
     );
   }
@@ -198,8 +187,8 @@ export default function App() {
         <button className="btn" onClick={() => setScreen({ name: 'levels' })}>
           Levels
         </button>
-        <button className="btn" onClick={() => setScreen({ name: 'about' })}>
-          How to play &amp; about
+        <button className="btn" onClick={() => setScreen({ name: 'help' })}>
+          How to play
         </button>
         <a className="home__repo" href={REPO_URL} target="_blank" rel="noreferrer">
           <GitHubIcon />
