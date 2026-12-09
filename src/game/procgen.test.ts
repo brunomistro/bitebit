@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { EMPTY, dispatch, newGame, step, type GameState } from './engine';
 import { ARCHETYPES, MIN_COLOR_DISTANCE, colorDistance, generateFood } from './procgen';
 import { DIFFICULTY_TIERS, HANDMADE_LEVELS, archetypeFor, buildLevel, levelConfig, tierFor } from './levels';
@@ -51,18 +51,40 @@ describe('procedural levels', () => {
     }
   });
 
-  it('level configs are deterministic', () => {
-    const a = JSON.stringify(levelConfig(FIRST + 42).sprite);
-    // bypass the cache by checking a fresh generation with the same inputs
-    const cfg = levelConfig(FIRST + 42);
-    const again = generateFood({
-      seed: (0xf00d + cfg.number * 2654435761) >>> 0,
-      archetype: cfg.archetype,
-      size: 0, // size is ignored by the equality check below; we compare cached config instead
-      maxColors: 1,
-    });
-    expect(again).toBeDefined();
-    expect(JSON.stringify(levelConfig(FIRST + 42).sprite)).toBe(a);
+  it('level configs are deterministic and independent of generation order', async () => {
+    const picks = [FIRST + 42, FIRST + 7, 600, FIRST + 150, 2000];
+    // Two fresh copies of the module (empty caches), asked in opposite orders.
+    vi.resetModules();
+    const a = await import('./levels');
+    const first = new Map(picks.map((n) => [n, JSON.stringify(a.levelConfig(n))]));
+    vi.resetModules();
+    const b = await import('./levels');
+    for (const n of [...picks].reverse()) expect(JSON.stringify(b.levelConfig(n)), `level ${n}`).toBe(first.get(n));
+  });
+
+  it('every level has enough colors to be a puzzle', () => {
+    for (let n = FIRST; n < FIRST + 600; n++) {
+      const c = levelConfig(n);
+      const colors = Object.keys(c.sprite.palette).length;
+      expect(colors, `level ${n} (${c.sprite.name})`).toBeGreaterThanOrEqual(c.kind === 'snack' ? 2 : 3);
+    }
+  });
+
+  it('Snacks and Feasts land on fixed level numbers', () => {
+    for (let n = FIRST; n < FIRST + 300; n++) {
+      const kind = levelConfig(n).kind;
+      if (n % 10 === 0) expect(kind, `level ${n}`).toBe('feast');
+      else if (n % 5 === 0) expect(kind, `level ${n}`).toBe('snack');
+      else expect(['classic', 'mystery'], `level ${n}`).toContain(kind);
+    }
+  });
+
+  it('jumping straight to a far level is fast', async () => {
+    vi.resetModules();
+    const fresh = await import('./levels');
+    const t0 = performance.now();
+    fresh.levelConfig(5000);
+    expect(performance.now() - t0).toBeLessThan(1000);
   });
 
   const runToRest = (s: GameState) => {

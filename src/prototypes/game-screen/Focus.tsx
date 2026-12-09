@@ -12,7 +12,7 @@ const RING_C = 2 * Math.PI * RING_R;
 export function Focus({ levelNumber, forceEnd, onExit, onNext }: VariantProps) {
   const g = useGameSession(levelNumber, { forceEnd, arc: 24 });
   const { state, level } = g;
-  const boosterAvailable = !state.extraSlotUsed && state.status === 'playing';
+  const hidden = level.config.mystery;
 
   return (
     <div className="fo">
@@ -58,11 +58,6 @@ export function Focus({ levelNumber, forceEnd, onExit, onNext }: VariantProps) {
                 )}
               </div>
             ))}
-            {boosterAvailable && (
-              <button className="fo-slot fo-slot--add" onClick={g.addSlot} aria-label="Add an extra slot (free, once per level)">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg>
-              </button>
-            )}
           </div>
         </section>
 
@@ -84,7 +79,7 @@ export function Focus({ levelNumber, forceEnd, onExit, onNext }: VariantProps) {
                     </span>
                     <span className="fo-queue__dots" aria-hidden="true">
                       {rest.slice(0, DOTS).map((n) => (
-                        <span key={n.id} className="fo-dot" style={{ background: level.palette[n.color] }} />
+                        <span key={n.id} className={`fo-dot ${hidden ? 'fo-dot--hidden' : ''}`} style={{ background: hidden ? '#6e5a86' : level.palette[n.color] }} />
                       ))}
                       {rest.length > DOTS && <span className="fo-queue__more">+{rest.length - DOTS}</span>}
                     </span>
@@ -98,7 +93,7 @@ export function Focus({ levelNumber, forceEnd, onExit, onNext }: VariantProps) {
         </div>
 
         <p className="fo__hint">
-          {boosterAvailable ? 'Tap a queue to send its Nibbler. Tap + for one free extra slot.' : 'Tap a queue to send its Nibbler.'}
+          {hidden ? 'Mystery level: only the front Nibbler of each queue is known.' : 'Tap a queue to send its Nibbler.'}
         </p>
       </div>
 
@@ -141,14 +136,12 @@ export function Focus({ levelNumber, forceEnd, onExit, onNext }: VariantProps) {
                 </>
               ) : (
                 <>
-                  <button className={`fo-btn ${state.extraSlotUsed ? 'fo-btn--primary' : ''}`} onClick={g.reset}>
+                  <button className="fo-btn" onClick={onExit}>
+                    Levels
+                  </button>
+                  <button className="fo-btn fo-btn--primary" onClick={g.reset}>
                     Try again
                   </button>
-                  {!state.extraSlotUsed && (
-                    <button className="fo-btn fo-btn--primary" onClick={g.addSlot}>
-                      Add a slot
-                    </button>
-                  )}
                 </>
               )}
             </div>

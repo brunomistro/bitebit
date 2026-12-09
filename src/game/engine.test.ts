@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY, addSlot, dispatch, exposedCells, makeBoard, newGame, step, type GameState } from './engine';
+import { EMPTY, dispatch, exposedCells, makeBoard, newGame, step, type GameState } from './engine';
 import { SPRITES } from './art';
 import { buildLevel, levelConfig } from './levels';
 
@@ -30,15 +30,16 @@ describe('engine', () => {
     expect(s.slots.every((x) => x === null)).toBe(true);
   });
 
-  it('detects a jam (and the engine can still add a slot for prototypes)', () => {
+  it('detects a jam, and the right order avoids it', () => {
     // Color 1 is buried under color 0 – sending the color-1 Nibbler first jams the only slot.
     const b = makeBoard(3, 3, [0, 0, 0, 0, 1, 0, 0, 0, 0]);
-    let s = newGame(b, [[{ id: 1, color: 1, appetite: 1, eaten: 0 }], [{ id: 2, color: 0, appetite: 8, eaten: 0 }]], 1);
-    s = step(dispatch(s, 0));
-    expect(s.status).toBe('lost');
-    s = addSlot(s);
-    expect(s.status).toBe('playing');
-    s = runToRest(dispatch(s, 1));
+    const cols = [[{ id: 1, color: 1, appetite: 1, eaten: 0 }], [{ id: 2, color: 0, appetite: 8, eaten: 0 }]];
+    const jammed = step(dispatch(newGame(b, cols, 1), 0));
+    expect(jammed.status).toBe('lost');
+    expect(dispatch(jammed, 1)).toBe(jammed); // nothing can be sent once jammed
+
+    let s = runToRest(dispatch(newGame(b, cols, 1), 1)); // outer color first
+    s = runToRest(dispatch(s, 0));
     expect(s.status).toBe('won');
   });
 });

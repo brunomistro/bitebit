@@ -38,42 +38,36 @@ export interface Level {
 /** Levels 1..HANDMADE_LEVELS use the hand-drawn art as a gentle tutorial. */
 export const HANDMADE_LEVELS = SPRITES.length;
 
-const cache = new Map<number, LevelConfig>();
+/** Everything about a level except its picture. Cheap: no art is generated. */
+export type LevelInfo = Omit<LevelConfig, 'sprite'> & {
+  /** Canvas size handed to the food generator (procedural levels). */
+  size: number;
+  maxColors: number;
+};
+
+const infoCache = new Map<number, LevelInfo>();
+const configCache = new Map<number, LevelConfig>();
 
 /**
  * Archetypes are dealt from a shuffled deck, one deck per "chapter": every food
  * family shows up once per chapter and the same family never appears twice in
- * a row (also across chapter boundaries).
+ * a row (also across chapter boundaries). Decks are cached and built
+ * iteratively, so asking for a far-away level stays cheap.
  */
-export function archetypeFor(k: number): string {
+const deckCache: string[][] = [];
+function deck(c: number): string[] {
   const ids = ARCHETYPES.map((a) => a.id);
-  const deck = (c: number): string[] => {
-    const d = new Rand(0xa11ce + c * 104729).shuffle(ids);
-    if (c > 0 && d[0] === deck(c - 1)[ids.length - 1]) [d[0], d[1]] = [d[1], d[0]];
-    return d;
-  };
-  return deck(Math.floor(k / ids.length))[k % ids.length];
+  for (let i = deckCache.length; i <= c; i++) {
+    const d = new Rand(0xa11ce + i * 104729).shuffle(ids);
+    if (i > 0 && d[0] === deckCache[i - 1][ids.length - 1]) [d[0], d[1]] = [d[1], d[0]];
+    deckCache.push(d);
+  }
+  return deckCache[c];
 }
 
-/** Fingerprints of every picture generated so far, to guarantee no exact repeats. */
-const seen = new Set<string>();
-let generatedUpTo = HANDMADE_LEVELS;
-
-const fingerprint = (s: Sprite) => s.rows.join('/') + JSON.stringify(s.palette);
-
-export function levelConfig(n: number): LevelConfig {
-  if (n <= HANDMADE_LEVELS) {
-    let cfg = cache.get(n);
-    if (!cfg) cache.set(n, (cfg = handmadeConfig(n)));
-    return cfg;
-  }
-  // Levels are generated in order so the "never seen before" check is
-  // deterministic: level N is always the same picture on every device.
-  while (generatedUpTo < n) {
-    generatedUpTo++;
-    cache.set(generatedUpTo, proceduralConfig(generatedUpTo));
-  }
-  return cache.get(n)!;
+export function archetypeFor(k: number): string {
+  const n = ARCHETYPES.length;
+  return deck(Math.floor(k / n))[k % n];
 }
 
 /**
@@ -105,13 +99,31 @@ function rules(difficulty: number) {
   return { difficulty, tier, slots, columns };
 }
 
-function handmadeConfig(n: number): LevelConfig {
+/** A level's rules (kind, tier, slots, columns, …) without generating its picture. */
+export function levelInfo(n: number): LevelInfo {
+  let info = infoCache.get(n);
+  if (!info) infoCache.set(n, (info = n <= HANDMADE_LEVELS ? handmadeInfo(n) : proceduralInfo(n)));
+  return info;
+}
+
+/** The full level, including its picture. Each level is built on its own. */
+export function levelConfig(n: number): LevelConfig {
+  let cfg = configCache.get(n);
+  if (!cfg) {
+    const info = levelInfo(n);
+    const sprite = n <= HANDMADE_LEVELS ? SPRITES[n - 1] : pictureFor(info);
+    configCache.set(n, (cfg = { ...info, sprite }));
+  }
+  return cfg;
+}
+
+function handmadeInfo(n: number): LevelInfo {
   // Tutorial: 0 for the first three levels, rising to 0.35 at level 13
   // (levels 1–10 Easy, 11–13 Medium), so it flows straight into level 14.
   const difficulty = n <= 3 ? 0 : Math.min(0.35, ((n - 3) / 10) * 0.35);
+  const rows = SPRITES[n - 1].rows;
   return {
     number: n,
-    sprite: SPRITES[n - 1],
     scale: n <= 4 ? 1 : 2,
     ...rules(difficulty),
     bite: n <= 4 ? [4, 10] : [8, 22],
@@ -119,6 +131,8 @@ function handmadeConfig(n: number): LevelConfig {
     archetype: 'handmade',
     kind: 'classic',
     mystery: false,
+    size: Math.max(rows.length, rows[0].length),
+    maxColors: Object.keys(SPRITES[n - 1].palette).length,
   };
 }
 
@@ -128,17 +142,17 @@ function handmadeConfig(n: number): LevelConfig {
  *   levels 14–30 Medium (5 slots, 4 columns)
  *   levels 31–60 Hard   (4 slots, 5 columns)
  *   levels 61+   Expert (4 slots, 4 columns)
- * Level types shift that on purpose:
- *   every 5th  → Snack   (a breather: always Easy, 5 + 5)
- *   every 10th → Feast   (one tier tougher than its neighbours)
- *   otherwise ~25% → Mystery (hidden Nibblers, so one notch easier)
+ * Level types shift that on purpose, on fixed level numbers:
+ *   levels ending in 5 → Snack   (a breather: always Easy, 5 + 5)
+ *   levels ending in 0 → Feast   (bigger picture, one tier tougher)
+ *   otherwise ~25%, from level 18 → Mystery (hidden Nibblers, one tier easier)
  */
-function proceduralConfig(n: number): LevelConfig {
+function proceduralInfo(n: number): LevelInfo {
   const k = n - HANDMADE_LEVELS; // 1, 2, 3, ...
   const r = new Rand(0x5eed + n * 7919);
   const ramp = Math.min(1, k / 60);
   const kind: LevelKind =
-    k % 10 === 0 ? 'feast' : k % 5 === 0 ? 'snack' : k > 4 && r.chance(0.25) ? 'mystery' : 'classic';
+    n % 10 === 0 ? 'feast' : n % 5 === 0 ? 'snack' : k > 4 && r.chance(0.25) ? 'mystery' : 'classic';
 
   let size = Math.round(15 + ramp * 9) + r.int(-1, 1);
   let difficulty = 0.35 + ramp * 0.5; // 0.35 → 0.85
@@ -159,23 +173,67 @@ function proceduralConfig(n: number): LevelConfig {
     difficulty = Math.max(0, difficulty - 0.25);
   }
 
-  const archetype = archetypeFor(k - 1);
-  let sprite = generateFood({ seed: (0xf00d + n * 2654435761) >>> 0, archetype, size, maxColors });
-  for (let salt = 1; seen.has(fingerprint(sprite)); salt++) {
-    sprite = generateFood({ seed: (0xf00d + n * 2654435761 + salt * 40503) >>> 0, archetype, size, maxColors });
-  }
-  seen.add(fingerprint(sprite));
   return {
     number: n,
-    sprite,
     scale: 1,
     ...rules(difficulty),
     bite,
     seed: 1337 + n * 7919,
-    archetype,
+    archetype: archetypeFor(k - 1),
     kind,
     mystery: kind === 'mystery',
+    size,
+    maxColors,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Pictures
+// ---------------------------------------------------------------------------
+
+/** How many earlier levels of the same food family a new picture must differ from. */
+export const REPEAT_WINDOW = 30;
+
+const fingerprint = (s: Sprite) => s.rows.join('/') + JSON.stringify(s.palette);
+
+function candidate(info: LevelInfo, salt: number): Sprite {
+  const seed = (0xf00d + info.number * 2654435761 + salt * 40503) >>> 0;
+  return generateFood({ seed, archetype: info.archetype, size: info.size, maxColors: info.maxColors });
+}
+
+/** Fingerprint of a level's first-choice picture (cached; no recursion). */
+const firstChoice = new Map<number, string>();
+function firstChoiceFingerprint(m: number): string {
+  let f = firstChoice.get(m);
+  if (f === undefined) firstChoice.set(m, (f = fingerprint(candidate(levelInfo(m), 0))));
+  return f;
+}
+
+/**
+ * A level's picture depends only on its own number. It is re-rolled (a fixed
+ * sequence of salts, so still deterministic) when it:
+ *  - has too few colours to be a puzzle (at least 3, or 2 on a Snack), or
+ *  - matches the first-choice picture of any of the previous REPEAT_WINDOW
+ *    levels of the same food family (≈ the last 330 levels).
+ * Building level N never requires building the levels before it, so jumping
+ * to level 600 costs about as much as level 20.
+ */
+function pictureFor(info: LevelInfo): Sprite {
+  const recent = new Set<string>();
+  for (let m = info.number - 1, found = 0; m > HANDMADE_LEVELS && found < REPEAT_WINDOW; m--) {
+    if (levelInfo(m).archetype !== info.archetype) continue;
+    recent.add(firstChoiceFingerprint(m));
+    found++;
+  }
+  const minColors = info.kind === 'snack' ? 2 : 3;
+  let fallback: Sprite | null = null;
+  for (let salt = 0; salt < 60; salt++) {
+    const s = candidate(info, salt);
+    if (recent.has(fingerprint(s))) continue;
+    if (Object.keys(s.palette).length >= minColors) return s;
+    if (!fallback && Object.keys(s.palette).length >= 2) fallback = s;
+  }
+  return fallback ?? candidate(info, 0);
 }
 
 export function spriteToBoard(sprite: Sprite, scale: number): { board: Board; palette: string[] } {

@@ -46,7 +46,7 @@
 }
 .fo-chip svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .fo-chip:active { transform: scale(0.94); }
-.fo-chip:focus-visible, .fo-queue:focus-visible, .fo-slot--add:focus-visible, .fo-btn:focus-visible {
+.fo-chip:focus-visible, .fo-queue:focus-visible, .fo-btn:focus-visible {
   outline: 3px solid rgba(255, 181, 71, 0.9);
   outline-offset: 2px;
 }
@@ -138,18 +138,6 @@
   animation: fo-in 220ms var(--fo-out);
 }
 .fo-slot__critter .nibbler { width: 100%; height: 100%; }
-.fo-slot--add {
-  border: 2px dashed rgba(43, 29, 58, 0.22);
-  background: transparent;
-  box-shadow: none;
-  color: var(--fo-muted);
-  transition: transform 140ms var(--fo-out), color 140ms ease-out, border-color 140ms ease-out;
-}
-.fo-slot--add svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
-.fo-slot--add:active { transform: scale(0.94); }
-@media (hover: hover) and (pointer: fine) {
-  .fo-slot--add:hover { color: var(--fo-ink); border-color: rgba(43, 29, 58, 0.4); }
-}
 @keyframes fo-in {
   from { transform: scale(0.6); opacity: 0; }
   to { transform: none; opacity: 1; }
@@ -255,7 +243,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fo-chip, .fo-queue, .fo-slot--add, .fo-btn, .fo__ring-fill { transition: none; }
+  .fo-chip, .fo-queue, .fo-btn, .fo__ring-fill { transition: none; }
   .fo-slot__critter, .fo-queue__head, .fo-queue--nope { animation: none; }
   /* keep a gentle fade so the sheet still reads as arriving */
   .fo-sheet { animation: fo-fade 200ms ease-out; }

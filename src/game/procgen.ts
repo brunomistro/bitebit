@@ -412,7 +412,13 @@ const iceCream: Painter = (r, S) => {
       name = `Dipped ${fl[0].n} Pop`;
     }
     if (r.chance(0.5)) p.circle(x1 + 1, y0 + 1, S * 0.13, null);
-    p.rect(cx - 1, y1 + 1, cx, S * 0.97, '#e2c08d');
+    // The stick must not blend into the pop, or `tidy` merges them and the
+    // level can end up a single colour.
+    const used = [...new Set(p.c.filter((c): c is string => c !== null))];
+    const stick =
+      ['#e2c08d', '#8a5a2b', '#fff3e0', '#c98444'].find((s) => used.every((c) => colorDistance(c, s) >= MIN_COLOR_DISTANCE)) ??
+      '#8a5a2b';
+    p.rect(cx - 1, y1 + 1, cx, S * 0.97, stick);
     return { name, pix: p };
   }
   // cone with stacked scoops
@@ -585,7 +591,15 @@ const sushi: Painter = (r, S) => {
     }
     const garnish = r.pick([null, '#ff7043', '#7cc843', '#f7f3ea']);
     if (garnish) {
-      for (let x = cx - W * 0.3; x < cx + W * 0.3; x += r.range(1.5, 3)) p.set(x, fishY - fishH, garnish);
+      // Sit each dot on the top edge of the fish itself, never in the air above it.
+      for (let x = cx - W * 0.3; x < cx + W * 0.3; x += r.range(1.5, 3)) {
+        const col = Math.floor(x);
+        for (let y = 0; y < S; y++)
+          if (p.get(col, y) === f.c) {
+            p.set(col, y, garnish);
+            break;
+          }
+      }
       name = garnish === '#ff7043' ? `${f.n} & Roe Nigiri` : garnish === '#7cc843' ? `Scallion ${f.n} Nigiri` : name;
     }
     return { name, pix: p };
@@ -851,11 +865,19 @@ const slice: Painter = (r, S) => {
   const kind = r.pick(['citrus', 'kiwi', 'melon']);
   // Shape of the cut: a full round, a half moon, or a narrow wedge.
   const shape = r.pick(['round', 'half', 'wedge'] as const);
-  const spread = r.range(0.45, 0.75); // wedge half-angle (radians)
-  const turn = r.range(-0.4, 0.4);
+  let spread = r.range(0.45, 0.75); // wedge half-angle (radians)
+  let turn = r.range(-0.4, 0.4);
   const R = S * r.range(0.42, 0.48);
   const cy = shape === 'round' ? S / 2 : S * 0.12;
   const R2 = shape === 'wedge' ? S * 0.86 : R;
+  if (shape === 'wedge') {
+    // Keep the whole wedge (rind included) inside the canvas: its widest point
+    // is R2·sin(spread + |turn|) from the centre line, which must stay < S/2 - 1.
+    const maxAngle = Math.asin(Math.min(1, (S / 2 - 1) / R2));
+    spread = Math.min(spread, maxAngle);
+    const room = maxAngle - spread;
+    turn = Math.max(-room, Math.min(room, turn));
+  }
   const inShape = (x: number, y: number, inset: number) => {
     const d = Math.hypot(x - cx, y - cy);
     if (d > R2 - inset) return false;

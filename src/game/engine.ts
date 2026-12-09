@@ -12,6 +12,8 @@
  *   When it has eaten `appetite` cells it is full and leaves its slot.
  * - Win: the board is empty. Lose: every slot is occupied and none of the
  *   waiting Nibblers can reach food of its color (a jam).
+ * - There are no boosters: slot and column counts come from the level's
+ *   difficulty tier (see levels.ts).
  */
 
 export const EMPTY = -1;
@@ -39,7 +41,6 @@ export interface GameState {
   columns: Nibbler[][];
   slots: (Nibbler | null)[];
   status: Status;
-  extraSlotUsed: boolean;
   /** Cells eaten during the last tick, for animation: [cellIndex, slotIndex]. */
   lastBites: [number, number][];
   /** Nibblers that finished during the last tick (slot indexes). */
@@ -163,7 +164,6 @@ export function newGame(board: Board, columns: Nibbler[][], slots: number): Game
     columns: columns.map((c) => c.map((n) => ({ ...n }))),
     slots: new Array(slots).fill(null),
     status: 'playing',
-    extraSlotUsed: false,
     lastBites: [],
     lastFull: [],
     tick: 0,
@@ -226,10 +226,4 @@ export function step(s: GameState): GameState {
   else if (lastBites.length === 0 && slots.every((n) => n !== null)) status = 'lost';
 
   return { ...s, board, slots, status, lastBites, lastFull, tick: s.tick + 1 };
-}
-
-/** Booster: add one more waiting slot (once per level). Also revives a jammed game. */
-export function addSlot(s: GameState): GameState {
-  if (s.extraSlotUsed || s.status === 'won') return s;
-  return { ...s, slots: [...s.slots, null], extraSlotUsed: true, status: 'playing' };
 }

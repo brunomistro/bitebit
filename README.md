@@ -42,9 +42,9 @@ That APK can be distributed through F-Droid or as a direct download.
 ## Levels
 
 - **Levels 1–13** are hand-drawn and work as a tutorial.
-- **Level 14 onward never repeats.** Every picture comes from a procedural food generator (`src/game/procgen.ts`) with 11 food families: fruit, berries, donuts, cakes, ice cream, burgers and pancakes, sushi, candy, drinks, pizza/pie/cookies, and citrus/melon slices. Each family has many random choices for shape, flavor, colors, toppings and patterns. Bite marks and missing slices add even more variety.
+- **Level 14 onward is generated.** Every picture comes from a procedural food generator (`src/game/procgen.ts`) with 11 food families: fruit, berries, donuts, cakes, ice cream, burgers and pancakes, sushi, candy, drinks, pizza/pie/cookies, and citrus/melon slices. Each family has many random choices for shape, flavor, colors, toppings and patterns. Bite marks and missing slices add even more variety.
 - Food families are dealt from a shuffled deck: each one shows up once per 11 levels and never twice in a row.
-- Every new picture is checked against all earlier ones and re-rolled if it is a repeat. Levels are seeded by their number, so level N is the same for everyone.
+- Each picture depends only on its level number, so level N is the same for everyone and jumping to level 600 is as fast as level 20. A picture is re-rolled if it matches one of the previous 30 levels of the same food family (roughly the last 330 levels), or if it has too few colours to be a puzzle (at least 3, or 2 on a Snack). In tests, the first 1000 generated levels are all different.
 - A colour pass merges colours that are too similar to tell apart, which matters in a colour-matching game.
 - **Slots and columns** follow fixed tiers, with no randomness. Each level's difficulty picks one:
 
@@ -55,8 +55,11 @@ That APK can be distributed through F-Droid or as a direct download.
   | Hard | 4 | 5 | 31–60 |
   | Expert | 4 | 4 | 61 and up |
 
-  Feasts are one tier harder than the levels around them, and Mystery levels one tier easier. Columns tighten before slots because running out of slots is what jams you.
-- **Level types:** every 5th level is a *Snack* (small, roomy), every 10th a *Feast* (big, more columns), and about a quarter of the rest are *Mystery* levels where only the front Nibbler of each column is visible.
+  A Feast is one tier harder than the regular levels around it, so it can have fewer slots *or* fewer columns (a Feast in 31–60 is Expert, 4 + 4). A Mystery level is one tier easier. Columns tighten before slots because running out of slots is what jams you.
+- **Level types**, from level 14 on:
+  - Levels ending in **5** (15, 25, 35, …) are *Snacks*: a small picture and always Easy.
+  - Levels ending in **0** (20, 30, 40, …) are *Feasts*: a bigger picture and one tier harder.
+  - About a quarter of the rest, starting at level 18, are *Mystery* levels: only the front Nibbler of each column is visible.
 
 ## Project layout
 
