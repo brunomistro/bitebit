@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Game, KIND_LABEL } from './components/Game';
 import { HowToPlay } from './components/HowToPlay';
 import { NibblerView } from './components/NibblerView';
 import { LevelThumb } from './components/LevelThumb';
+import { BackIcon, CheckIcon, GitHubIcon, LockIcon, SoundIcon } from './components/Icons';
 import { HANDMADE_LEVELS, levelInfo } from './game/levels';
 import { load, save, type Saved } from './storage';
+import { applyPalette, PALETTES } from './palettes';
 import { setSoundEnabled, sfx } from './audio';
+import { devUnlocked } from './dev/fixtures';
 
 type Screen = { name: 'home' } | { name: 'levels' } | { name: 'game'; level: number } | { name: 'help' };
 
@@ -20,13 +23,24 @@ export default function App() {
     setSoundEnabled(saved.sound);
   }, [saved]);
 
+  useEffect(() => applyPalette(saved.palette), [saved.palette]);
+  // Open the level grid on the player's current level (stable ref: runs once on mount, not on every render).
+  const scrollToCurrent = useCallback((el: HTMLButtonElement | null) => el?.scrollIntoView({ block: 'center' }), []);
+  const unlocked = devUnlocked() ?? saved.unlocked;
+
   const soundBtn = (
     <button
-      className="icon-btn"
+      className="chip"
       aria-label={saved.sound ? 'Mute sound' : 'Unmute sound'}
       onClick={() => setSaved((s) => ({ ...s, sound: !s.sound }))}
     >
-      {saved.sound ? '🔊' : '🔇'}
+      <SoundIcon on={saved.sound} />
+    </button>
+  );
+
+  const backHome = (
+    <button className="chip" onClick={() => setScreen({ name: 'home' })} aria-label="Home">
+      <BackIcon />
     </button>
   );
 
@@ -44,35 +58,45 @@ export default function App() {
   }
 
   if (screen.name === 'levels') {
-    const count = Math.max(HANDMADE_LEVELS * 2, saved.unlocked + 6);
+    const count = Math.max(HANDMADE_LEVELS * 2, unlocked + 6);
+    const cleared = unlocked - 1;
     return (
       <div className="page">
-        <header className="topbar">
-          <button className="icon-btn" onClick={() => setScreen({ name: 'home' })} aria-label="Home">
-            ‹
-          </button>
-          <div className="topbar__title">
-            <strong>Levels</strong>
+        <header className="hud">
+          {backHome}
+          <div className="status status--plain">
+            <span className="status__text">
+              <strong>Levels</strong>
+              <span>{cleared === 0 ? 'Start with level 1' : `${cleared} cleared`}</span>
+            </span>
           </div>
           {soundBtn}
         </header>
         <div className="level-grid">
           {Array.from({ length: count }, (_, i) => i + 1).map((n) => {
-            const locked = n > saved.unlocked;
+            const locked = n > unlocked;
+            const done = n < unlocked;
             const cfg = levelInfo(n);
             return (
               <button
                 key={n}
-                className={`level-tile ${locked ? 'level-tile--locked' : ''} ${n < saved.unlocked ? 'level-tile--done' : ''}`}
+                ref={n === unlocked ? scrollToCurrent : undefined}
+                className={`level-tile ${locked ? 'level-tile--locked' : ''}`}
                 disabled={locked}
+                aria-label={`Level ${n}${cfg.kind !== 'classic' ? `, ${KIND_LABEL[cfg.kind]}` : ''}${locked ? ', locked' : done ? ', cleared' : ''}`}
                 onClick={() => {
                   sfx.tap();
                   setScreen({ name: 'game', level: n });
                 }}
               >
-                <LevelThumb n={n} size={48} locked={locked} />
-                {cfg.kind !== 'classic' && <i className={`tile-tag tag--${cfg.kind}`}>{KIND_LABEL[cfg.kind]}</i>}
-                <span>{locked ? '🔒' : n}</span>
+                <span className="level-tile__art">{locked ? <LockIcon /> : <LevelThumb n={n} size={72} locked={false} />}</span>
+                <span>{n}</span>
+                {cfg.kind !== 'classic' && <span className={`tag level-tile__tag tag--${cfg.kind}`}>{KIND_LABEL[cfg.kind]}</span>}
+                {done && (
+                  <span className="level-tile__done" aria-hidden="true">
+                    <CheckIcon />
+                  </span>
+                )}
               </button>
             );
           })}
@@ -84,20 +108,21 @@ export default function App() {
   if (screen.name === 'help') {
     return (
       <div className="page">
-        <header className="topbar">
-          <button className="icon-btn" onClick={() => setScreen({ name: 'home' })} aria-label="Home">
-            ‹
-          </button>
-          <div className="topbar__title">
-            <strong>How to play</strong>
+        <header className="hud">
+          {backHome}
+          <div className="status status--plain">
+            <span className="status__text">
+              <strong>How to play</strong>
+              <span>Five quick steps</span>
+            </span>
           </div>
-          <span className="icon-btn" />
+          <span className="chip chip--ghost" aria-hidden="true" />
         </header>
         <HowToPlay
           repoUrl={REPO_URL}
           onPlay={() => {
             sfx.tap();
-            setScreen({ name: 'game', level: saved.unlocked });
+            setScreen({ name: 'game', level: unlocked });
           }}
         />
       </div>
@@ -106,12 +131,47 @@ export default function App() {
 
   return (
     <div className="page home">
-      <div className="home__top">{soundBtn}</div>
-      <div className="home__hero">
-        <div className="home__critters">
-          <NibblerView color="#e5484d" left={3} mood="eating" size={64} />
-          <NibblerView color="#f5b82e" left={7} mood="idle" size={84} />
-          <NibblerView color="#46a758" left={5} mood="sleepy" size={64} />
+      <div className="home__top">
+        <fieldset className="palettes">
+          <legend className="visually-hidden">Color palette</legend>
+          <div className="palettes__track" style={{ ['--n' as string]: PALETTES.length }}>
+            {/* One ring slides to the chosen palette. */}
+            <span
+              className="palettes__thumb"
+              aria-hidden="true"
+              style={{ transform: `translateX(${PALETTES.findIndex((p) => p.id === saved.palette) * 100}%)` }}
+            />
+            {PALETTES.map((p) => (
+              <label key={p.id} className="swatch" title={p.name}>
+                <input
+                  type="radio"
+                  name="palette"
+                  className="visually-hidden"
+                  value={p.id}
+                  checked={saved.palette === p.id}
+                  onChange={() => {
+                    sfx.tap();
+                    setSaved((s) => ({ ...s, palette: p.id }));
+                  }}
+                />
+                {/* The chip carries its own palette's tokens: page ring, board tile, accent dot. */}
+                <span className="swatch__chip" data-palette={p.id} aria-hidden="true">
+                  <span className="swatch__dot" />
+                </span>
+                <span className="visually-hidden">
+                  {p.name}, {p.dark ? 'dark' : 'light'}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {soundBtn}
+      </div>
+      <div className="home__hero tile">
+        <div className="home__critters" aria-hidden="true">
+          <NibblerView color="var(--nib-hero-1)" left={3} mood="eating" size={64} />
+          <NibblerView color="var(--nib-hero-2)" left={7} mood="idle" size={84} />
+          <NibblerView color="var(--nib-hero-3)" left={5} mood="sleepy" size={64} />
         </div>
         <h1>Bitebit</h1>
         <p className="tagline">A cozy pixel-food puzzle. Free, open source, no ads.</p>
@@ -121,10 +181,10 @@ export default function App() {
           className="btn btn--primary btn--big"
           onClick={() => {
             sfx.tap();
-            setScreen({ name: 'game', level: saved.unlocked });
+            setScreen({ name: 'game', level: unlocked });
           }}
         >
-          {saved.unlocked > 1 ? `Continue · Level ${saved.unlocked}` : 'Play'}
+          {unlocked > 1 ? `Continue · Level ${unlocked}` : 'Play'}
         </button>
         <button className="btn" onClick={() => setScreen({ name: 'levels' })}>
           Levels
@@ -133,9 +193,7 @@ export default function App() {
           How to play
         </button>
         <a className="home__repo" href={REPO_URL} target="_blank" rel="noreferrer">
-          <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" fill="currentColor">
-            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
-          </svg>
+          <GitHubIcon />
           View source on GitHub
         </a>
       </div>

@@ -1,5 +1,7 @@
 # Bitebit
 
+Before building or changing UI, read DESIGN.md.
+
 ## Pull requests
 
 **Every PR with visual changes must include screenshots.** If a PR changes anything the player can see (layout, styles, art, text on screen, new screens), add a couple of images of the changed screens to the PR description.

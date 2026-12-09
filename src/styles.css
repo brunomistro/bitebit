@@ -1,17 +1,188 @@
+/* ==========================================================================
+   Bitebit palettes. The player picks one on the home screen (saved on the
+   device). Matcha, Berry and Tide are light; Espresso and Mono are dark.
+   A palette is a set of tokens on [data-palette], so any element can carry
+   one: <html> for the whole app, a home-screen swatch for its preview.
+   Board tiles stay dark in every palette: cream food pixels need a dark ground.
+   --ring is the progress-ring stroke, deeper than the accent where the accent
+   is too pale to read as a thin line on a white pill.
+   ========================================================================== */
 :root {
-  --bg: #2b1d3a;
-  --bg-2: #3a2850;
-  --panel: #45305f;
-  --ink: #fff7ea;
-  --muted: #c9b8dd;
-  --accent: #ffb547;
-  --accent-ink: #3a2400;
-  --slot: #24182f;
-  --radius: 16px;
+  --line: rgba(var(--shade), 0.1);
+  --shadow: 0 1px 2px rgba(var(--shade), 0.06), 0 6px 18px rgba(var(--shade), 0.1);
+  --shadow-dock: 0 2px 4px rgba(var(--shade), 0.08), 0 12px 28px rgba(var(--shade), 0.16);
+  --shadow-tile: 0 18px 40px rgba(var(--shade), 0.22);
+  --shadow-sheet: 0 -12px 40px rgba(var(--shade), 0.18);
+  --dash: rgba(var(--shade), 0.24);
+  --scrim: rgba(var(--shade), 0.32);
+  --nib-dim: 0.07; /* how much each back-row Nibbler darkens */
+  --nib-hidden: var(--muted); /* hidden Mystery Nibbler body; a softer mix where color-mix() works, below */
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* on-screen movement */
+  --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1); /* easeOutBack: win celebration only */
+  --radius: 22px;
+
   font-family: ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color: var(--ink);
   background: var(--bg);
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Behind @supports because an unsupported color-mix() with var() inside fails only at
+   computed time (no fallback to an earlier declaration). Safari < 16.2 keeps --muted. */
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  :root { --nib-hidden: color-mix(in srgb, var(--muted) 55%, var(--surface)); }
+}
+
+/* ---------- Matcha (light, default): sage paper, pine tile, coral ---------- */
+:root,
+[data-palette='matcha'] {
+  color-scheme: light;
+  --bg: #e9eee2;
+  --surface: #fbfcf8;
+  --surface-hover: #f1f5ec;
+  --ink: #1d2b23;
+  --muted: #5a6c5f;
+  --tile: #17302a;
+  --tile-hi: #24463d;
+  --tile-ink: #eef3ea;
+  --accent: #ff7a59;
+  --accent-hover: #ff6a45;
+  --accent-ink: #3a1005;
+  --ring: #f2603c;
+  --well: #e6ece1;
+  --well-busy: #dfe7d9;
+  --focus: rgba(242, 96, 60, 0.85);
+  --shade: 23, 48, 42; /* rgb of shadows, hairlines and scrim */
+  --nib-ink: #1d2b23; /* Nibbler pupils, mouth; mixed into outline and badge */
+  --nib-eye: #fbfcf8; /* Nibbler eye whites, teeth, badge ring */
+  --nib-hero-1: #ff7a59; /* home-screen trio */
+  --nib-hero-2: #f5c84b;
+  --nib-hero-3: #6cbf6a;
+}
+
+/* ---------- Berry (light): blush paper, plum tile, sunflower ---------- */
+[data-palette='berry'] {
+  color-scheme: light;
+  --bg: #f5e8ee;
+  --surface: #fffafc;
+  --surface-hover: #f9eef3;
+  --ink: #2d1630;
+  --muted: #7a5f74;
+  --tile: #2d1630;
+  --tile-hi: #4a2650;
+  --tile-ink: #fbeef5;
+  --accent: #ffc53d;
+  --accent-hover: #ffb914;
+  --accent-ink: #3d2600;
+  --ring: #d08a00;
+  --well: #f1e2e9;
+  --well-busy: #e9d6e0;
+  --focus: rgba(150, 60, 150, 0.8);
+  --shade: 45, 22, 48;
+  --nib-ink: #2d1630;
+  --nib-eye: #fffafc;
+  --nib-hero-1: #e0457b;
+  --nib-hero-2: #ffc53d;
+  --nib-hero-3: #a77bd6;
+}
+
+/* ---------- Tide (light): mist paper, navy tile, aqua ---------- */
+[data-palette='tide'] {
+  color-scheme: light;
+  --bg: #e3ebf2;
+  --surface: #fafcfe;
+  --surface-hover: #eef3f8;
+  --ink: #13233a;
+  --muted: #56687d;
+  --tile: #12233a;
+  --tile-hi: #1f3a5a;
+  --tile-ink: #eaf2f8;
+  --accent: #2fc4b2;
+  --accent-hover: #22b5a3;
+  --accent-ink: #032c27;
+  --ring: #13988a;
+  --well: #e0e8ef;
+  --well-busy: #d6e0e9;
+  --focus: rgba(19, 152, 138, 0.85);
+  --shade: 19, 35, 58;
+  --nib-ink: #13233a;
+  --nib-eye: #fafcfe;
+  --nib-hero-1: #ff9f6e;
+  --nib-hero-2: #2fc4b2;
+  --nib-hero-3: #5aa7f0;
+}
+
+/* Dark palettes mirror the light ones: a tinted page (not black), a deeper,
+   richer board tile, and cards a step lighter than the page. Shadows vanish
+   on dark, so hairlines outline every raised surface and empty slots sink
+   toward the board. A soft glow at the top keeps the page from going flat. */
+[data-palette='espresso'],
+[data-palette='mono'] {
+  color-scheme: dark;
+  --shade: 0, 0, 0;
+  --line: rgba(255, 255, 255, 0.12);
+  --shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 8px 20px rgba(0, 0, 0, 0.35);
+  --shadow-dock: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 12px 28px rgba(0, 0, 0, 0.45);
+  --shadow-tile: inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 18px 40px rgba(0, 0, 0, 0.45);
+  --shadow-sheet: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 -12px 40px rgba(0, 0, 0, 0.45);
+  --dash: rgba(255, 255, 255, 0.3);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --nib-dim: 0.13;
+}
+
+/* ---------- Espresso (dark): roast-brown page, coffee-black board, blueberry ---------- */
+[data-palette='espresso'] {
+  --bg: #241a15;
+  --bg-glow: rgba(255, 176, 120, 0.08);
+  --surface: #33271f;
+  --surface-hover: #3e3027;
+  --ink: #f8efe6;
+  --muted: #cfbcab;
+  --tile: #120c09;
+  --tile-hi: #33241a;
+  --tile-ink: #f8efe6;
+  --accent: #7b88ff;
+  --accent-hover: #95a0ff;
+  --accent-ink: #0b0f3a;
+  --ring: #7b88ff;
+  --well: #1b1410;
+  --well-busy: #221a15;
+  --focus: rgba(123, 136, 255, 0.9);
+  --nib-ink: #1f140e;
+  --nib-line: #b8a493; /* outlines mix toward this: light, so dark food keeps a rim on dark cards */
+  --nib-eye: #f8efe6;
+  --nib-hero-1: #e8796b;
+  --nib-hero-2: #f2b45c;
+  --nib-hero-3: #7b88ff;
+}
+
+/* ---------- Mono (dark): graphite page, black-slate board, lime ---------- */
+[data-palette='mono'] {
+  --bg: #1c1c1f;
+  --bg-glow: rgba(255, 255, 255, 0.06);
+  --surface: #2b2b2f;
+  --surface-hover: #35353a;
+  --ink: #f5f5f2;
+  --muted: #bfbfc5;
+  --tile: #0c0c0d;
+  --tile-hi: #24281c; /* a faint lime cast at the slate's centre */
+  --tile-ink: #f5f5f2;
+  --accent: #c6f135;
+  --accent-hover: #d4f65e;
+  --accent-ink: #1d2600;
+  --ring: #c6f135;
+  --well: #151517;
+  --well-busy: #1b1b1e;
+  --focus: rgba(198, 241, 53, 0.9);
+  --nib-ink: #141416;
+  --nib-line: #a8a8ae;
+  --nib-eye: #f5f5f2;
+  --nib-hero-1: #d9d9d4;
+  --nib-hero-2: #c6f135;
+  --nib-hero-3: #8a93a3;
 }
 
 * { box-sizing: border-box; }
@@ -19,7 +190,7 @@
 html, body, #root { height: 100%; margin: 0; }
 
 body {
-  background: radial-gradient(120% 80% at 50% 0%, var(--bg-2), var(--bg));
+  background: radial-gradient(130% 55% at 50% 0%, var(--bg-glow, transparent), transparent 70%) no-repeat, var(--bg);
   overscroll-behavior: none;
   user-select: none;
   -webkit-user-select: none;
@@ -28,109 +199,334 @@ body {
 
 button { font: inherit; color: inherit; cursor: pointer; }
 button:disabled { cursor: default; }
-a { color: var(--accent); }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.icon { width: 20px; height: 20px; flex: none; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
 
 .page, .game {
   max-width: 480px;
   margin: 0 auto;
   min-height: 100%;
-  padding: max(10px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom));
+  padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
+  gap: 16px;
 }
 
-/* ---------- top bar ---------- */
-.topbar { display: flex; align-items: center; gap: 8px; min-height: 48px; }
-.topbar__title { flex: 1; display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
-.topbar__title span { color: var(--muted); font-size: 0.85rem; }
-.icon-btn {
-  width: 44px; height: 44px; border-radius: 12px; border: 0;
-  background: rgba(255, 255, 255, 0.08); font-size: 1.4rem;
-  display: grid; place-items: center;
+/* ---------- HUD: chips + status pill ---------- */
+.hud { display: flex; align-items: center; gap: 10px; }
+.chip {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  transition: transform 140ms var(--ease-out), background-color 150ms ease;
 }
-.icon-btn:active { transform: scale(0.94); }
-span.icon-btn { background: transparent; }
+.chip:active { transform: scale(0.95); }
+.chip--ghost { background: transparent; box-shadow: none; pointer-events: none; }
+/* The ghost only balances the header; on very narrow screens (or big zoom) the title needs its room. */
+@media (max-width: 300px) { .chip--ghost { display: none; } }
+
+.status {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 4px 16px 4px 4px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.status--plain { padding-left: 18px; }
+.ring__num--long { font-size: 11px; letter-spacing: -0.02em; }
+.status__text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+.status__text strong { font-size: 1.02rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status__text span { font-size: 0.78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.ring { width: 44px; height: 44px; flex: none; transform: rotate(-90deg); }
+.ring__track { fill: none; stroke: var(--line); stroke-width: 4; }
+.ring__fill { fill: none; stroke: var(--ring); stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset 80ms linear; }
+.ring__num {
+  position: absolute;
+  left: 4px;
+  width: 44px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 15px; /* px: scales with the fixed 44px ring, not root text */
+  font-variant-numeric: tabular-nums;
+}
 
 /* ---------- buttons ---------- */
 .btn {
-  border: 0; border-radius: 999px; padding: 14px 22px;
-  background: rgba(255, 255, 255, 0.1); font-weight: 700; font-size: 1rem;
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
-  transition: transform 0.08s;
+  min-height: 52px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  text-decoration: none;
+  transition: transform 140ms var(--ease-out), background-color 150ms ease;
 }
-.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25); }
-.btn--primary { background: var(--accent); color: var(--accent-ink); box-shadow: 0 4px 0 #c9801a; }
-.btn--big { font-size: 1.2rem; padding: 18px 28px; }
+.btn:active { transform: scale(0.97); }
+.btn--well { background: var(--well); box-shadow: none; }
+.btn--primary { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
+.btn--big { min-height: 60px; font-size: 1.15rem; border-radius: 18px; }
+
+/* ---------- dark pine tile (board, hero, art) ---------- */
+.tile {
+  border-radius: 28px;
+  background: radial-gradient(110% 90% at 50% 20%, var(--tile-hi), var(--tile));
+  box-shadow: var(--shadow-tile);
+  color: var(--tile-ink);
+}
 
 /* ---------- home ---------- */
 .home { justify-content: space-between; }
-.home__top { display: flex; justify-content: flex-end; }
-.home__hero { text-align: center; }
-.home__critters { display: flex; justify-content: center; align-items: flex-end; gap: 4px; margin-bottom: 8px; }
-.home h1 {
-  font-size: clamp(2.6rem, 13vw, 4rem); line-height: 0.95; margin: 8px 0;
-  letter-spacing: 0.02em; text-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+.home__top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.home__hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 28px 20px 30px;
 }
-.tagline { color: var(--muted); margin: 8px 0 0; }
-.home__actions { display: flex; flex-direction: column; gap: 12px; padding-bottom: 12px; }
+.home__critters { display: flex; justify-content: center; align-items: flex-end; gap: 4px; max-width: 100%; margin-bottom: 10px; }
+.home__critters .nibbler { flex: 0 1 auto; min-width: 0; height: auto; } /* shrink together on very narrow screens */
+.home h1 { font-size: clamp(2.6rem, 13vw, 3.8rem); line-height: 0.95; margin: 6px 0 8px; letter-spacing: 0.01em; }
+.tagline { margin: 0; color: rgba(238, 243, 234, 0.72); text-wrap: balance; }
+.home__actions { display: flex; flex-direction: column; gap: 12px; }
 .home__repo {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  align-self: center; margin-top: 4px; padding: 8px 12px; border-radius: 999px;
-  color: var(--muted); font-size: 0.9rem; font-weight: 600; text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  align-self: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 150ms ease, background-color 150ms ease;
 }
-.home__repo:hover, .home__repo:focus-visible { color: var(--ink); background: rgba(255, 255, 255, 0.08); }
+@media (hover: hover) and (pointer: fine) {
+  .home__repo:hover { color: var(--ink); background: var(--well); }
+}
+
+/* ---------- home: palette picker (a pill slider at the top) ---------- */
+.palettes { border: 0; margin: 0; padding: 0; min-width: 0; }
+.palettes__track {
+  position: relative;
+  display: flex;
+  height: 44px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+/* The selection ring. It is exactly one segment wide, so the inline
+   translateX(index × 100%) lands on the chosen swatch even when the segments
+   shrink on a very narrow screen or at high zoom. */
+.palettes__thumb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: calc((100% - 8px) / var(--n));
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  transition: transform 240ms var(--ease-in-out);
+}
+.palettes__thumb::before {
+  content: '';
+  width: min(36px, 100%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--well);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.swatch {
+  position: relative; /* above the thumb */
+  width: 38px;
+  min-width: 0; /* may shrink on very narrow screens; the thumb follows */
+  height: 44px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out);
+}
+.swatch:active { transform: scale(0.95); }
+.swatch:has(input:focus-visible) .swatch__chip { outline: 3px solid var(--focus); outline-offset: 6px; }
+/* Tokens here are the swatch's own palette: its page color rings its board tile. */
+.swatch__chip {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--tile);
+  box-shadow: inset 0 0 0 4px var(--bg), 0 0 0 1px rgba(128, 128, 128, 0.35);
+}
+.swatch__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 
 /* ---------- level select ---------- */
 .level-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-  gap: 10px; padding: 8px 0 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 12px;
+  padding-bottom: 8px;
 }
 .level-tile {
-  border: 0; border-radius: var(--radius); background: var(--panel);
-  padding: 10px 6px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px;
-  font-weight: 800; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+  position: relative;
+  border: 0;
+  border-radius: var(--radius);
+  padding: 6px 6px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  /* 1000+ levels: skip layout/paint for off-screen tiles */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 84px auto 148px; /* content box of a 96px-min tile */
+  transition: transform 140ms var(--ease-out), background-color 150ms ease;
 }
-.level-tile--done { outline: 2px solid rgba(255, 181, 71, 0.5); }
-.level-tile--locked { opacity: 0.55; box-shadow: none; }
+.level-tile:active:not(:disabled) { transform: scale(0.96); }
+.level-tile__art {
+  width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: radial-gradient(110% 90% at 50% 20%, var(--tile-hi), var(--tile));
+}
+.level-tile__done {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--accent-ink);
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--surface);
+}
+.level-tile__done .icon { width: 14px; height: 14px; }
+.level-tile--locked { background: transparent; box-shadow: inset 0 0 0 2px var(--line); color: var(--muted); }
+.level-tile--locked .level-tile__art { background: var(--well); color: var(--muted); }
 .thumb { image-rendering: pixelated; object-fit: contain; }
 .level-thumb { display: grid; place-items: center; }
 
-/* ---------- how to play ---------- */
-.hp { display: flex; flex-direction: column; gap: 16px; padding: 8px 0 16px; }
-.hp-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.hp-step {
-  border-radius: 20px; background: var(--panel); overflow: hidden;
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+/* ---------- level type tags (Snack, Feast, Mystery) ----------
+   Fixed category colors with dark ink: they read the same on every palette. */
+.tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-style: normal;
+  font-weight: 800;
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+  color: #2b1d3a;
+  background: var(--accent);
 }
+.tag--snack { background: #7ddc6a; }
+.tag--feast { background: #ff8a5b; }
+.tag--mystery { background: #b9a3ff; }
+.level-tile__tag { position: absolute; top: 2px; left: 2px; margin: 0; box-shadow: 0 0 0 3px var(--surface); }
+
+/* ---------- how to play ----------
+   Each step is a card whose picture sits on the board tile, like the game:
+   food art and Nibblers always read on that dark ground. */
+.hp { display: flex; flex-direction: column; gap: 16px; padding-bottom: 16px; }
+.hp-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.hp-step { border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
 .hp-step__picture {
-  min-height: 120px; padding: 14px 12px; background: rgba(0, 0, 0, 0.18);
-  display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
+  min-height: 120px;
+  padding: 14px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: var(--tile-ink);
+  background: radial-gradient(110% 120% at 50% 0%, var(--tile-hi), var(--tile));
 }
 .hp-step__text { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px 14px; }
 .hp-step__num {
-  flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 0.95rem;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 800;
+  font-size: 0.95rem;
 }
 .hp-step h3 { margin: 2px 0; font-size: 1.1rem; }
-.hp-step p { margin: 0; color: var(--muted); line-height: 1.4; }
+.hp-step p { margin: 0; color: var(--muted); line-height: 1.4; text-wrap: pretty; }
 
-.hp-arrow { font-size: 1.4rem; font-weight: 800; color: var(--muted); }
+.hp-arrow { font-size: 1.4rem; font-weight: 800; color: var(--tile-ink); opacity: 0.55; }
 .hp-label {
-  font-size: 0.8rem; font-weight: 800; padding: 3px 9px; border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1); white-space: nowrap;
+  font-size: 0.8rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  white-space: nowrap;
 }
 .hp-label--good { color: #8fe09a; }
 .hp-label--bad { color: #ff9a9e; }
 
+/* A mini queue column and dock, drawn with the game's own surfaces. */
 .hp-col {
-  position: relative; display: flex; flex-direction: column; align-items: center;
-  padding: 6px 6px 4px; border-radius: 14px; background: var(--panel);
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 6px 4px;
+  border-radius: 16px;
+  background: var(--surface);
 }
-.hp-col .nibbler + .nibbler { margin-top: -6px; opacity: 0.8; }
+.hp-col .nibbler + .nibbler { margin-top: -6px; filter: brightness(calc(1 - var(--nib-dim))); }
 .hp-tap {
-  position: absolute; right: -14px; top: 22px; font-size: 1.5rem;
-  animation: hp-tap 1.2s ease-in-out infinite;
+  position: absolute;
+  right: -14px;
+  top: 22px;
+  font-size: 1.5rem;
+  animation: hp-tap 1.2s var(--ease-in-out) infinite; /* explanation: a finger tapping the column */
 }
 @keyframes hp-tap {
   0%, 100% { transform: translate(0, 0); }
@@ -138,16 +534,18 @@ span.icon-btn { background: transparent; }
   55% { transform: translate(-3px, 0) scale(0.92); }
 }
 
-.hp-slots {
-  display: flex; gap: 6px; padding: 6px; border-radius: 16px; background: var(--slot);
-  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.45);
-}
+.hp-slots { display: flex; gap: 6px; padding: 6px; border-radius: 999px; background: var(--surface); }
 .hp-slot {
-  width: 46px; height: 46px; border-radius: 12px; border: 2px dashed rgba(255, 255, 255, 0.14);
-  display: grid; place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--well);
+  box-shadow: inset 0 2px 4px rgba(var(--shade), 0.1);
 }
-.hp-slot--busy { border-style: solid; border-color: rgba(255, 255, 255, 0.22); }
-.hp-slot--free { background: var(--slot); color: var(--muted); font-size: 0.8rem; font-weight: 700; }
+.hp-slot--busy { background: var(--well-busy); }
+.hp-slot--free { color: var(--muted); font-size: 0.8rem; font-weight: 700; }
 
 .hp-check { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .hp-grid { width: 56px; height: 56px; display: block; }
@@ -155,53 +553,201 @@ span.icon-btn { background: transparent; }
 @keyframes hp-blink { 50% { opacity: 0.25; } }
 
 .hp-tip {
-  margin: 0; padding: 12px 16px; border-radius: 16px; line-height: 1.4;
-  background: rgba(255, 181, 71, 0.12); border: 1px solid rgba(255, 181, 71, 0.35);
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 16px;
+  line-height: 1.4;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+/* With var() inside, an unsupported color-mix() is only caught at computed time (it
+   doesn't fall back to the line above), so the tinted version sits behind @supports. */
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .hp-tip {
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
 }
 .hp-about { text-align: center; color: var(--muted); line-height: 1.5; padding-top: 8px; }
 .hp-about h2 { color: var(--ink); font-size: 1.1rem; margin: 0 0 4px; }
 .hp-about p { margin: 0 0 4px; }
+.hp-about a { color: var(--ink); font-weight: 800; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 
-/* ---------- game ---------- */
-.game { gap: 10px; position: relative; }
-.progress { height: 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
-.progress__bar { height: 100%; background: var(--accent); transition: width 0.15s; }
-
-.board-wrap {
-  flex: 1 1 auto; min-height: 0; display: grid; place-items: center;
-  padding: 10px; border-radius: 20px; background: rgba(0, 0, 0, 0.18);
+/* ---------- game: board tile + dock ---------- */
+.stage { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; }
+.stage .tile {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 22px 22px 52px;
 }
 .board {
-  max-width: 100%; max-height: min(42vh, 380px);
-  width: auto; height: auto; image-rendering: pixelated; display: block;
+  display: block;
+  max-width: 100%;
+  max-height: min(40vh, 380px);
+  width: auto;
+  height: auto;
+  image-rendering: pixelated;
 }
-
-.slots {
-  display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 8px;
-  padding: 8px; border-radius: 20px; background: var(--slot);
-  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.45);
+.dock {
+  margin-top: -36px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow-dock);
 }
 .slot {
-  aspect-ratio: 1; max-height: 64px; justify-self: center; width: 100%;
-  border-radius: 14px; border: 2px dashed rgba(255, 255, 255, 0.14);
-  display: grid; place-items: center;
+  width: 58px;
+  height: auto;
+  aspect-ratio: 1;
+  flex: 0 1 58px;
+  min-width: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--well);
+  box-shadow: inset 0 2px 4px rgba(var(--shade), 0.1);
 }
-.slot--busy { border-style: solid; border-color: rgba(255, 255, 255, 0.22); }
-.slot .nibbler { width: 90%; height: 90%; animation: pop-in 0.22s ease-out; }
+.slot--busy { background: var(--well-busy); }
+.slot__critter {
+  width: 92%;
+  height: 92%;
+  display: grid;
+  place-items: center;
+  transform-origin: 50% 100%;
+  animation: slot-in 200ms var(--ease-out);
+}
+.slot__critter .nibbler { width: 100%; height: 100%; }
+/* A Nibbler arrives from the queues below the dock, so it rises into its slot. */
+@keyframes slot-in {
+  from { transform: translateY(40%) scale(0.9); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
 
-.columns { display: flex; justify-content: center; gap: 10px; min-height: 190px; }
-.column {
-  flex: 1 1 0; max-width: 96px; border: 0; border-radius: 18px; padding: 8px 4px;
-  background: var(--panel); display: flex; flex-direction: column; align-items: center;
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+/* ---------- game: queues ---------- */
+.queues { display: flex; justify-content: center; gap: 10px; }
+.queue {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 112px;
+  container-type: inline-size; /* sizes the stack inside */
+  position: relative;
+  border: 0;
+  border-radius: var(--radius);
+  padding: 10px 6px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  transition: transform 140ms var(--ease-out), background-color 150ms ease;
 }
-.column:active:not(:disabled) { transform: translateY(2px); }
-.column--empty { opacity: 0.35; box-shadow: none; }
-.column--shake { animation: shake 0.3s; }
-.column__item { position: relative; z-index: calc(10 - var(--i)); margin-top: -4px; opacity: calc(1 - var(--i) * 0.14); }
-.column__item:first-child { margin-top: 0; }
-.column__item:first-child .nibbler { filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.3)); }
-.column__more { font-size: 0.8rem; color: var(--muted); font-weight: 700; margin-top: 2px; }
+.queue:active:not(:disabled) { transform: scale(0.96); }
+.queue:disabled { background: transparent; box-shadow: inset 0 0 0 2px var(--line); }
+.queue--nope { animation: nope 280ms var(--ease-out); }
+@keyframes nope {
+  20%, 60% { transform: translateX(-5px); }
+  40%, 80% { transform: translateX(5px); }
+}
+/* A column ("pipe") of waiting Nibblers. Sizes come from the column's own width,
+   so five narrow columns and one wide column use the same rules. */
+.queue__stack {
+  --s: 44px; /* no container units (Safari < 16): a size that fits five columns at 320px */
+  --step: calc(var(--s) * 0.72); /* each Nibbler tucks 28% under the one above */
+  min-height: calc(var(--s) + 2 * var(--step)); /* 3 Nibblers, even when fewer remain */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: stack-advance 200ms var(--ease-out);
+}
+@supports (width: 1cqi) {
+  .queue__stack { --s: min(100cqi, 56px); }
+  @media (max-height: 720px) {
+    .queue__stack { --s: min(100cqi, 44px); }
+  }
+}
+.queue__item {
+  position: relative;
+  z-index: calc(10 - var(--i));
+  width: var(--s);
+  margin-top: calc(var(--s) * -0.28);
+  /* Darken, don't fade: see-through Nibblers wash out on light cards and go muddy on dark. */
+  filter: brightness(calc(1 - var(--i) * var(--nib-dim))) saturate(calc(1 - var(--i) * 0.12));
+}
+.queue__item:first-child { margin-top: 0; }
+/* Only the head Nibbler breathes; the ones waiting behind hold still (less motion, fewer repaints under the filter). */
+.queue__item:not(:first-child) .nibbler__body { animation: none; }
+.queue__item .nibbler { width: 100%; height: auto; }
+/* The head left: everyone moves up one place, so nobody teleports. */
+@keyframes stack-advance {
+  from { transform: translateY(var(--step)); }
+  to { transform: none; }
+}
+.queue__more { height: 1.2em; line-height: 1.2; font-size: 0.72rem; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; }
+.queue__empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.82rem; font-weight: 700; color: var(--muted); }
+
+.hint { margin: 0; text-align: center; font-size: 0.8rem; color: var(--muted); text-wrap: balance; }
+
+/* ---------- end-of-level sheet ---------- */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--scrim);
+  animation: fade 240ms var(--ease-out);
+}
+.sheet {
+  width: min(480px, 100%);
+  padding: 10px 20px max(20px, env(safe-area-inset-bottom));
+  border-radius: 28px 28px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sheet);
+  animation: sheet-in 320ms var(--ease-sheet);
+}
+.sheet__grip { align-self: center; width: 36px; height: 5px; border-radius: 99px; background: var(--line); }
+.sheet__row { display: flex; align-items: center; gap: 16px; }
+.sheet__art { width: 92px; height: 92px; flex: none; border-radius: 22px; display: grid; place-items: center; }
+/* Win is the rare moment: the finished food pops in just after the sheet lands. */
+.sheet__art--won { animation: art-pop 300ms var(--ease-back) 140ms both; }
+@keyframes art-pop { from { transform: scale(0.9); opacity: 0; } }
+.sheet__art--jam { background: var(--well-busy); box-shadow: none; }
+.sheet__art--jam .nibbler__badge { display: none; } /* decoration, not a counter */
+.sheet h2 { margin: 0 0 4px; font-size: 1.5rem; font-weight: 800; }
+.sheet p { margin: 0; color: var(--muted); line-height: 1.4; text-wrap: pretty; }
+.sheet__actions { display: flex; gap: 10px; }
+.sheet__actions .btn { flex: 1; }
+
+/* In-place actions (Try again) send the sheet back the way it came. */
+.scrim--closing { pointer-events: none; animation: fade-out 200ms var(--ease-out) forwards; }
+.scrim--closing .sheet { animation: sheet-out 200ms var(--ease-sheet) forwards; }
+
+@keyframes fade { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@keyframes sheet-out { to { transform: translateY(100%); } }
+
+/* Hover tint for mouse users only; touch fires false hovers on tap. */
+@media (hover: hover) and (pointer: fine) {
+  .chip:hover, .btn:hover, .queue:hover:not(:disabled), .level-tile:hover:not(:disabled) { background-color: var(--surface-hover); }
+  .btn--well:hover { background-color: var(--well-busy); }
+  .btn--primary:hover { background-color: var(--accent-hover); }
+}
+
+.fx { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 5; }
 
 /* ---------- nibbler ---------- */
 .nibbler { overflow: visible; display: block; }
@@ -211,50 +757,27 @@ span.icon-btn { background: transparent; }
 .nibbler--idle .nibbler__body { transform-origin: 32px 58px; animation: breathe 1.8s ease-in-out infinite; }
 .nibbler--sleepy .nibbler__body { opacity: 0.85; }
 .nibbler--sleepy .nibbler__mouth { transform-origin: 32px 41px; transform: scaleY(0.35); }
-.nibbler__zzz { font: 800 14px system-ui, sans-serif; animation: zzz 1.4s ease-in-out infinite; }
+.nibbler__zzz { font: 800 14px system-ui, sans-serif; fill: var(--muted); animation: zzz 1.4s ease-in-out infinite; }
+.tile .nibbler__zzz { fill: var(--tile-ink); }
 
 @keyframes chomp { from { transform: scaleY(1); } to { transform: scaleY(0.2); } }
 @keyframes wobble { from { transform: scale(1, 1); } to { transform: scale(1.05, 0.95); } }
 @keyframes breathe { 50% { transform: scale(1.03, 0.97); } }
 @keyframes zzz { 0% { opacity: 0; transform: translate(0, 4px); } 50% { opacity: 1; } 100% { opacity: 0; transform: translate(4px, -6px); } }
-@keyframes pop-in { from { transform: scale(0.4); } 70% { transform: scale(1.1); } to { transform: scale(1); } }
-@keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
 
-/* ---------- overlays ---------- */
-.overlay {
-  position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px;
-  background: rgba(20, 12, 30, 0.7); backdrop-filter: blur(3px); animation: fade 0.2s;
-}
-.card {
-  width: min(360px, 100%); border-radius: 24px; background: var(--panel); padding: 24px 20px;
-  display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4); animation: pop-in 0.25s ease-out;
-}
-.card h2 { margin: 4px 0 0; font-size: 1.8rem; }
-.card p { margin: 0 0 6px; color: var(--muted); }
-.card .btn { width: 100%; }
-@keyframes fade { from { opacity: 0; } }
-
-.fx { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 5; }
-
-@media (max-height: 700px) {
-  .columns { min-height: 160px; }
-  .board { max-height: 34vh; }
+@media (max-height: 720px) {
+  .board { max-height: 32vh; } /* the matching queue size is with .queue__stack */
 }
 
+/* Reduced motion = fewer and gentler, not zero: movement goes, fades stay. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; }
+  .palettes__thumb { transition: none; }
+  .hp-tap { animation: none; } /* the finger stays put; the blinking target still shows where to look */
+  .slot__critter, .sheet__art--won { animation-name: fade; }
+  .queue__stack { animation: none; }
+  .sheet { animation-name: fade; animation-duration: 200ms; }
+  .scrim--closing .sheet { animation-name: fade-out; }
+  .queue--nope { animation-name: nope-dim; }
+  .nibbler .nibbler__body, .nibbler .nibbler__mouth, .nibbler .nibbler__zzz { animation: none; }
 }
-
-/* ---------- level type tags ---------- */
-.tag, .tile-tag {
-  display: inline-block; font-style: normal; font-weight: 800; font-size: 0.68rem;
-  letter-spacing: 0.04em; text-transform: uppercase; border-radius: 99px; padding: 2px 7px;
-  color: #2b1d3a; background: var(--accent);
-}
-.tag { margin-left: 6px; vertical-align: 1px; }
-.level-tile { position: relative; }
-.tile-tag { position: absolute; top: -6px; right: -4px; font-size: 0.58rem; padding: 2px 5px; }
-.tag--snack { background: #7ddc6a; }
-.tag--feast { background: #ff8a5b; }
-.tag--mystery { background: #b9a3ff; }
+@keyframes nope-dim { 50% { opacity: 0.55; } }

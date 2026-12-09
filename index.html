@@ -3,11 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-    <meta name="theme-color" content="#2b1d3a" />
+    <meta name="theme-color" content="#e9eee2" />
     <meta name="description" content="Bitebit – a free, open-source, ad-free pixel-art puzzle game." />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <title>Bitebit</title>
+    <script>
+      // Apply the saved palette before first paint, so it never flashes the default.
+      try {
+        var p = JSON.parse(localStorage.getItem('bitebit:v1') || '{}').palette;
+        if (typeof p === 'string') document.documentElement.dataset.palette = p;
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
