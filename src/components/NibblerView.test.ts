@@ -1,10 +1,10 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import raw from './NibblerView.tsx?raw';
 
 // DESIGN.md › Color: a Nibbler's body is its food color and every other part comes
 // from the palette's --nib-* tokens. The one fixed color is the highlight, which
 // mixes the body with white.
-const source = readFileSync(new URL('./NibblerView.tsx', import.meta.url), 'utf8')
+const source = raw
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/\/\/.*$/gm, '');
 

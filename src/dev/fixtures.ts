@@ -30,6 +30,11 @@ const WORST: LevelConfig = {
   slots: 5,
   bite: [6, 130], // mixes 3-digit appetites with long queues of small ones
   seed: 4242,
+  archetype: 'handmade',
+  kind: 'mystery', // the longest tag, and hidden Nibblers behind every head
+  mystery: true,
+  difficulty: 1,
+  tier: 3,
 };
 
 /** Every count at exactly one where it can be: one queue, level 1, one cleared. */
@@ -41,6 +46,11 @@ const ONE: LevelConfig = {
   slots: 3,
   bite: [4, 10],
   seed: 7,
+  archetype: 'handmade',
+  kind: 'classic',
+  mystery: false,
+  difficulty: 0,
+  tier: 0,
 };
 
 export function devLevel(): Level | null {

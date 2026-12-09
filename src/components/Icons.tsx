@@ -23,12 +23,6 @@ export const RestartIcon = () => (
   </svg>
 );
 
-export const PlusIcon = () => (
-  <svg {...base}>
-    <path d="M12 6v12M6 12h12" />
-  </svg>
-);
-
 export const LockIcon = () => (
   <svg {...base} strokeWidth={2.2}>
     <rect x="5" y="11" width="14" height="9" rx="2.5" />

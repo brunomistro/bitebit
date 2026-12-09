@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { addSlot, canDispatch, dispatch, newGame, step, stuckSlots, type GameState } from '../game/engine';
+import { canDispatch, dispatch, newGame, step, stuckSlots, type GameState } from '../game/engine';
 import { buildLevel, levelConfig, type Level } from '../game/levels';
 import { sfx } from '../audio';
 import { BoardCanvas, type BoardHandle } from './BoardCanvas';
 import { NibblerView } from './NibblerView';
 import { SpriteThumb } from './SpriteThumb';
-import { BackIcon, PlusIcon, RestartIcon } from './Icons';
+import { BackIcon, RestartIcon } from './Icons';
 import { devLevel, devLevelNumber } from '../dev/fixtures';
 
 const TICK_MS = 70;
@@ -17,10 +17,14 @@ const RING_R = 19;
 const RING_C = 2 * Math.PI * RING_R;
 /** Neutral body color for the sleepy critter on the Jammed sheet. */
 const JAM_COLOR = '#a1a4a2';
+/** Body color of a hidden Nibbler on Mystery levels: a muted silhouette in every palette. */
+const HIDDEN_COLOR = 'color-mix(in srgb, var(--muted) 55%, var(--surface))';
 /** Matches .scrim--closing in styles.css. */
 const SHEET_EXIT_MS = 200;
 
-type Action = { type: 'tick' } | { type: 'tap'; column: number } | { type: 'slot' } | { type: 'reset'; level: Level };
+export const KIND_LABEL = { classic: '', snack: 'Snack', feast: 'Feast', mystery: 'Mystery' } as const;
+
+type Action = { type: 'tick' } | { type: 'tap'; column: number } | { type: 'reset'; level: Level };
 
 function reducer(s: GameState, a: Action): GameState {
   switch (a.type) {
@@ -28,8 +32,6 @@ function reducer(s: GameState, a: Action): GameState {
       return step(s);
     case 'tap':
       return dispatch(s, a.column);
-    case 'slot':
-      return addSlot(s);
     case 'reset':
       return newGame(a.level.board, a.level.columns, a.level.config.slots);
   }
@@ -38,6 +40,7 @@ function reducer(s: GameState, a: Action): GameState {
 interface Props {
   levelNumber: number;
   onExit(): void;
+  onHome(): void;
   onWin(n: number): void;
   onNext(): void;
 }
@@ -52,7 +55,7 @@ interface Particle {
   t0: number;
 }
 
-export function Game({ levelNumber: requested, onExit, onWin, onNext }: Props) {
+export function Game({ levelNumber: requested, onExit, onHome, onWin, onNext }: Props) {
   const levelNumber = devLevelNumber() ?? requested;
   const level = useMemo(() => devLevel() ?? buildLevel(levelConfig(levelNumber)), [levelNumber]);
   const [state, send] = useReducer(reducer, level, (l) => newGame(l.board, l.columns, l.config.slots));
@@ -156,7 +159,7 @@ export function Game({ levelNumber: requested, onExit, onWin, onNext }: Props) {
   const total = level.board.cells.filter((c) => c >= 0).length;
   const remaining = state.board.cells.filter((c) => c >= 0).length;
   const progress = total ? (total - remaining) / total : 0;
-  const boosterAvailable = !state.extraSlotUsed && state.status === 'playing';
+  const kind = level.config.kind;
 
   const tap = (c: number) => {
     if (canDispatch(state, c)) {
@@ -170,10 +173,6 @@ export function Game({ levelNumber: requested, onExit, onWin, onNext }: Props) {
     }
   };
 
-  const extraSlot = () => {
-    sfx.tap();
-    send({ type: 'slot' });
-  };
   const restart = () => send({ type: 'reset', level });
 
   /** Sheet actions that keep you on this screen: play the exit, then apply. Sound fires on the tap itself. */
@@ -206,7 +205,10 @@ export function Game({ levelNumber: requested, onExit, onWin, onNext }: Props) {
               <span className="visually-hidden">Level {levelNumber}: </span>
               {level.config.sprite.name}
             </strong>
-            <span>{Math.floor(progress * 100)}% eaten</span>
+            <span>
+              {kind !== 'classic' && <em className={`tag tag--${kind}`}>{KIND_LABEL[kind]}</em>}
+              {Math.floor(progress * 100)}% eaten
+            </span>
           </span>
         </div>
         <button className="chip" onClick={restart} aria-label="Restart level">
@@ -228,11 +230,6 @@ export function Game({ levelNumber: requested, onExit, onWin, onNext }: Props) {
               )}
             </div>
           ))}
-          {boosterAvailable && (
-            <button className="slot slot--add" onClick={extraSlot} aria-label="Add an extra slot (free, once per level)">
-              <PlusIcon />
-            </button>
-          )}
         </div>
       </section>
 
@@ -253,7 +250,11 @@ export function Game({ levelNumber: requested, onExit, onWin, onNext }: Props) {
               <span className="queue__stack" key={col[0]?.id ?? 'done'}>
                 {shown.map((n, i) => (
                   <span key={n.id} className="queue__item" style={{ ['--i' as string]: i }}>
-                    <NibblerView color={level.palette[n.color]} left={n.appetite} />
+                    {level.config.mystery && i > 0 ? (
+                      <NibblerView color={HIDDEN_COLOR} left="?" mood="sleepy" />
+                    ) : (
+                      <NibblerView color={level.palette[n.color]} left={n.appetite} />
+                    )}
                   </span>
                 ))}
               </span>
@@ -266,9 +267,7 @@ export function Game({ levelNumber: requested, onExit, onWin, onNext }: Props) {
         })}
       </div>
 
-      <p className="hint">
-        {boosterAvailable ? 'Tap a queue to send its Nibbler. Tap + for one free extra slot.' : 'Tap a queue to send its Nibbler.'}
-      </p>
+      <p className="hint">Tap a queue to send its Nibbler.</p>
 
       {state.status !== 'playing' && (
         <div className={`scrim ${closing ? 'scrim--closing' : ''}`} role="dialog" aria-modal="true" aria-labelledby="end-title">
@@ -300,6 +299,9 @@ export function Game({ levelNumber: requested, onExit, onWin, onNext }: Props) {
             <div className="sheet__actions">
               {state.status === 'won' ? (
                 <>
+                  <button className="btn btn--well" onClick={onHome}>
+                    Home
+                  </button>
                   <button className="btn btn--well" onClick={onExit}>
                     Levels
                   </button>
@@ -309,14 +311,12 @@ export function Game({ levelNumber: requested, onExit, onWin, onNext }: Props) {
                 </>
               ) : (
                 <>
-                  <button className={`btn ${state.extraSlotUsed ? 'btn--primary' : 'btn--well'}`} onClick={() => closeSheetThen(restart)}>
+                  <button className="btn btn--well" onClick={onExit}>
+                    Levels
+                  </button>
+                  <button className="btn btn--primary" onClick={() => closeSheetThen(restart)}>
                     Try again
                   </button>
-                  {!state.extraSlotUsed && (
-                    <button className="btn btn--primary" onClick={() => closeSheetThen(() => send({ type: 'slot' }))}>
-                      Add a slot
-                    </button>
-                  )}
                 </>
               )}
             </div>

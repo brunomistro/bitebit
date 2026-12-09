@@ -433,6 +433,28 @@ a { color: inherit; }
 .level-tile--locked { background: transparent; box-shadow: inset 0 0 0 2px var(--line); color: var(--muted); }
 .level-tile--locked .level-tile__art { background: var(--well); color: var(--muted); }
 .thumb { image-rendering: pixelated; object-fit: contain; }
+.level-thumb { display: grid; place-items: center; }
+
+/* ---------- level type tags (Snack, Feast, Mystery) ----------
+   Fixed category colors with dark ink: they read the same on every palette. */
+.tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-style: normal;
+  font-weight: 800;
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+  color: #2b1d3a;
+  background: var(--accent);
+}
+.tag--snack { background: #7ddc6a; }
+.tag--feast { background: #ff8a5b; }
+.tag--mystery { background: #b9a3ff; }
+.level-tile__tag { position: absolute; top: 2px; left: 2px; margin: 0; box-shadow: 0 0 0 3px var(--surface); }
 
 /* ---------- how to play ----------
    Each step is a card whose picture sits on the board tile, like the game:
@@ -585,18 +607,6 @@ a { color: inherit; }
   animation: slot-in 200ms var(--ease-out);
 }
 .slot__critter .nibbler { width: 100%; height: 100%; }
-.slot--add {
-  border: 2px dashed var(--dash);
-  background: transparent;
-  box-shadow: none;
-  color: var(--muted);
-  transition: transform 140ms var(--ease-out), color 150ms ease;
-}
-.slot--add .icon { width: 22px; height: 22px; }
-.slot--add:active { transform: scale(0.95); }
-@media (hover: hover) and (pointer: fine) {
-  .slot--add:hover { color: var(--ink); }
-}
 /* A Nibbler arrives from the queues below the dock, so it rises into its slot. */
 @keyframes slot-in {
   from { transform: translateY(40%) scale(0.9); opacity: 0; }
@@ -698,7 +708,7 @@ a { color: inherit; }
 .sheet__actions { display: flex; gap: 10px; }
 .sheet__actions .btn { flex: 1; }
 
-/* In-place actions (Try again, Add a slot) send the sheet back the way it came. */
+/* In-place actions (Try again) send the sheet back the way it came. */
 .scrim--closing { pointer-events: none; animation: fade-out 200ms var(--ease-out) forwards; }
 .scrim--closing .sheet { animation: sheet-out 200ms var(--ease-sheet) forwards; }
 

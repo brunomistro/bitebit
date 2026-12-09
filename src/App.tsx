@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Game } from './components/Game';
+import { Game, KIND_LABEL } from './components/Game';
 import { HowToPlay } from './components/HowToPlay';
 import { NibblerView } from './components/NibblerView';
-import { SpriteThumb } from './components/SpriteThumb';
+import { LevelThumb } from './components/LevelThumb';
 import { BackIcon, CheckIcon, GitHubIcon, LockIcon, SoundIcon } from './components/Icons';
-import { HANDMADE_LEVELS, levelConfig } from './game/levels';
+import { HANDMADE_LEVELS, levelInfo } from './game/levels';
 import { load, save, type Saved } from './storage';
 import { applyPalette, PALETTES } from './palettes';
 import { setSoundEnabled, sfx } from './audio';
@@ -50,6 +50,7 @@ export default function App() {
         key={screen.level}
         levelNumber={screen.level}
         onExit={() => setScreen({ name: 'levels' })}
+        onHome={() => setScreen({ name: 'home' })}
         onWin={(n) => setSaved((s) => ({ ...s, unlocked: Math.max(s.unlocked, n + 1) }))}
         onNext={() => setScreen({ name: 'game', level: screen.level + 1 })}
       />
@@ -75,21 +76,22 @@ export default function App() {
           {Array.from({ length: count }, (_, i) => i + 1).map((n) => {
             const locked = n > unlocked;
             const done = n < unlocked;
-            const cfg = levelConfig(n);
+            const cfg = levelInfo(n);
             return (
               <button
                 key={n}
                 ref={n === unlocked ? scrollToCurrent : undefined}
                 className={`level-tile ${locked ? 'level-tile--locked' : ''}`}
                 disabled={locked}
-                aria-label={locked ? `Level ${n}, locked` : `Level ${n}, ${cfg.sprite.name}${done ? ', cleared' : ''}`}
+                aria-label={`Level ${n}${cfg.kind !== 'classic' ? `, ${KIND_LABEL[cfg.kind]}` : ''}${locked ? ', locked' : done ? ', cleared' : ''}`}
                 onClick={() => {
                   sfx.tap();
                   setScreen({ name: 'game', level: n });
                 }}
               >
-                <span className="level-tile__art">{locked ? <LockIcon /> : <SpriteThumb sprite={cfg.sprite} size={72} />}</span>
+                <span className="level-tile__art">{locked ? <LockIcon /> : <LevelThumb n={n} size={72} locked={false} />}</span>
                 <span>{n}</span>
+                {cfg.kind !== 'classic' && <span className={`tag level-tile__tag tag--${cfg.kind}`}>{KIND_LABEL[cfg.kind]}</span>}
                 {done && (
                   <span className="level-tile__done" aria-hidden="true">
                     <CheckIcon />
