@@ -8,10 +8,11 @@ Rules learned from design reviews. Each one has its reason and, in a comment, th
   Why: there is no need for both; one choice is simpler than two.
   <!-- 2026-12-08: "there is no need, to have and ligth and dark version of the palletes ... the palletes itself should be an dark version an others ligth" -->
 
-- **A Nibbler's body is always its food color. Everything else comes from the palette: pupils and mouth `--nib-ink`; eye whites, teeth, badge ring and number `--nib-eye`; outline, feet and antennae are the body mixed with `--nib-line` (falls back to `--nib-ink`); the badge fill is the body mixed with `--nib-ink`. Nibblers that don't stand for a level's food (the home trio) use `--nib-hero-*`.**
+- **A Nibbler's body is always its food color. Everything else comes from the palette: pupils and mouth `--nib-ink`; eye whites, teeth, badge ring and number `--nib-eye`; outline, feet and antennae are the body mixed with `--nib-line` (falls back to `--nib-ink`); the badge fill is the body mixed with `--nib-ink`. Nibblers that don't stand for a level's food use tokens too: the home trio `--nib-hero-*`, the hidden Nibblers on Mystery levels `--nib-hidden` (a muted silhouette).**
   Exceptions, on purpose: the highlight mixes the body with white; the How to play examples use fixed food colors so each Nibbler matches its mini pixel picture; the jammed Nibbler on the "stuck" sheet is a fixed grey.
+  How: the mixes are layered (the token painted at partial opacity over the body), not `color-mix()`, which older Safari lacks and would render as black parts.
   Why: the body has to match the food for the puzzle to work; every other part should sit naturally in each palette.
-  Check: `src/components/NibblerView.test.ts` fails on any hardcoded color in `NibblerView.tsx` other than the highlight's white.
+  Check: `src/components/NibblerView.test.ts` fails on any hardcoded color in `NibblerView.tsx` other than the highlight's white, and on any `color-mix()`.
   <!-- 2026-12-08: "now the nibbles colors, should be a better match for all palletes" → chose "Details + home trio"; exceptions: "should stay the same" -->
 
 - **Dark palettes use a tinted page (never pure black), cards one step lighter than the page, a thin light outline on raised surfaces, and a soft glow at the top. Board tiles stay the darkest surface.**

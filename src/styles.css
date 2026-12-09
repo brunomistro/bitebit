@@ -12,9 +12,11 @@
   --shadow: 0 1px 2px rgba(var(--shade), 0.06), 0 6px 18px rgba(var(--shade), 0.1);
   --shadow-dock: 0 2px 4px rgba(var(--shade), 0.08), 0 12px 28px rgba(var(--shade), 0.16);
   --shadow-tile: 0 18px 40px rgba(var(--shade), 0.22);
+  --shadow-sheet: 0 -12px 40px rgba(var(--shade), 0.18);
   --dash: rgba(var(--shade), 0.24);
   --scrim: rgba(var(--shade), 0.32);
   --nib-dim: 0.07; /* how much each back-row Nibbler darkens */
+  --nib-hidden: var(--muted); /* hidden Mystery Nibbler body; a softer mix where color-mix() works, below */
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
@@ -26,6 +28,12 @@
   color: var(--ink);
   background: var(--bg);
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Behind @supports because an unsupported color-mix() with var() inside fails only at
+   computed time (no fallback to an earlier declaration). Safari < 16.2 keeps --muted. */
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  :root { --nib-hidden: color-mix(in srgb, var(--muted) 55%, var(--surface)); }
 }
 
 /* ---------- Matcha (light, default): sage paper, pine tile, coral ---------- */
@@ -119,6 +127,7 @@
   --shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 8px 20px rgba(0, 0, 0, 0.35);
   --shadow-dock: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 12px 28px rgba(0, 0, 0, 0.45);
   --shadow-tile: inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 18px 40px rgba(0, 0, 0, 0.45);
+  --shadow-sheet: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 -12px 40px rgba(0, 0, 0, 0.45);
   --dash: rgba(255, 255, 255, 0.3);
   --scrim: rgba(0, 0, 0, 0.6);
   --nib-dim: 0.13;
@@ -548,8 +557,16 @@ a { color: inherit; }
   padding: 12px 16px;
   border-radius: 16px;
   line-height: 1.4;
-  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+/* With var() inside, an unsupported color-mix() is only caught at computed time (it
+   doesn't fall back to the line above), so the tinted version sits behind @supports. */
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .hp-tip {
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
 }
 .hp-about { text-align: center; color: var(--muted); line-height: 1.5; padding-top: 8px; }
 .hp-about h2 { color: var(--ink); font-size: 1.1rem; margin: 0 0 4px; }
@@ -643,13 +660,19 @@ a { color: inherit; }
 /* A column ("pipe") of waiting Nibblers. Sizes come from the column's own width,
    so five narrow columns and one wide column use the same rules. */
 .queue__stack {
-  --s: min(100cqi, 56px);
+  --s: 44px; /* no container units (Safari < 16): a size that fits five columns at 320px */
   --step: calc(var(--s) * 0.72); /* each Nibbler tucks 28% under the one above */
   min-height: calc(var(--s) + 2 * var(--step)); /* 3 Nibblers, even when fewer remain */
   display: flex;
   flex-direction: column;
   align-items: center;
   animation: stack-advance 200ms var(--ease-out);
+}
+@supports (width: 1cqi) {
+  .queue__stack { --s: min(100cqi, 56px); }
+  @media (max-height: 720px) {
+    .queue__stack { --s: min(100cqi, 44px); }
+  }
 }
 .queue__item {
   position: relative;
@@ -692,7 +715,7 @@ a { color: inherit; }
   flex-direction: column;
   gap: 18px;
   background: var(--surface);
-  box-shadow: 0 -12px 40px rgba(var(--shade), 0.18);
+  box-shadow: var(--shadow-sheet);
   animation: sheet-in 320ms var(--ease-sheet);
 }
 .sheet__grip { align-self: center; width: 36px; height: 5px; border-radius: 99px; background: var(--line); }
@@ -743,8 +766,7 @@ a { color: inherit; }
 @keyframes zzz { 0% { opacity: 0; transform: translate(0, 4px); } 50% { opacity: 1; } 100% { opacity: 0; transform: translate(4px, -6px); } }
 
 @media (max-height: 720px) {
-  .board { max-height: 32vh; }
-  .queue__stack { --s: min(100cqi, 44px); }
+  .board { max-height: 32vh; } /* the matching queue size is with .queue__stack */
 }
 
 /* Reduced motion = fewer and gentler, not zero: movement goes, fades stay. */

@@ -47,6 +47,8 @@ export const BoardCanvas = forwardRef<BoardHandle, Props>(function BoardCanvas({
     } else {
       eatenAt.current.clear();
     }
+    // A restart refills cells mid-fade; drop those, or the draw loop never goes idle.
+    for (const i of eatenAt.current.keys()) if (board.cells[i] !== EMPTY) eatenAt.current.delete(i);
     prev.current = board.cells.slice();
   }, [board]);
 

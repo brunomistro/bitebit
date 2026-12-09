@@ -18,7 +18,7 @@ const RING_C = 2 * Math.PI * RING_R;
 /** Neutral body color for the sleepy critter on the Jammed sheet. */
 const JAM_COLOR = '#a1a4a2';
 /** Body color of a hidden Nibbler on Mystery levels: a muted silhouette in every palette. */
-const HIDDEN_COLOR = 'color-mix(in srgb, var(--muted) 55%, var(--surface))';
+const HIDDEN_COLOR = 'var(--nib-hidden)';
 /** Matches .scrim--closing in styles.css. */
 const SHEET_EXIT_MS = 200;
 
@@ -110,7 +110,8 @@ export function Game({ levelNumber: requested, onExit, onHome, onWin, onNext }: 
   useEffect(() => {
     if (state.status === 'won') {
       sfx.win();
-      onWin(levelNumber);
+      // A dev fixture (?data=worst|one) plays as level 1000 etc.; never let it touch saved progress.
+      if (devLevelNumber() === null) onWin(levelNumber);
     } else if (state.status === 'lost') sfx.lose();
   }, [state.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
