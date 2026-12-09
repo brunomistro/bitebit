@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { addSlot, canDispatch, dispatch, newGame, step, stuckSlots, type GameState } from '../game/engine';
+import { canDispatch, dispatch, newGame, step, stuckSlots, type GameState } from '../game/engine';
 import { buildLevel, levelConfig, type Level } from '../game/levels';
 import { sfx } from '../audio';
 import { BoardCanvas, type BoardHandle } from './BoardCanvas';
@@ -9,7 +9,9 @@ import { SpriteThumb } from './SpriteThumb';
 const TICK_MS = 70;
 const VISIBLE_PER_COLUMN = 4;
 
-type Action = { type: 'tick' } | { type: 'tap'; column: number } | { type: 'slot' } | { type: 'reset'; level: Level };
+export const KIND_LABEL = { classic: '', snack: 'Snack', feast: 'Feast', mystery: 'Mystery' } as const;
+
+type Action = { type: 'tick' } | { type: 'tap'; column: number } | { type: 'reset'; level: Level };
 
 function reducer(s: GameState, a: Action): GameState {
   switch (a.type) {
@@ -17,8 +19,6 @@ function reducer(s: GameState, a: Action): GameState {
       return step(s);
     case 'tap':
       return dispatch(s, a.column);
-    case 'slot':
-      return addSlot(s);
     case 'reset':
       return newGame(a.level.board, a.level.columns, a.level.config.slots);
   }
@@ -27,6 +27,7 @@ function reducer(s: GameState, a: Action): GameState {
 interface Props {
   levelNumber: number;
   onExit(): void;
+  onHome(): void;
   onWin(n: number): void;
   onNext(): void;
 }
@@ -41,7 +42,7 @@ interface Particle {
   t0: number;
 }
 
-export function Game({ levelNumber, onExit, onWin, onNext }: Props) {
+export function Game({ levelNumber, onExit, onHome, onWin, onNext }: Props) {
   const level = useMemo(() => buildLevel(levelConfig(levelNumber)), [levelNumber]);
   const [state, send] = useReducer(reducer, level, (l) => newGame(l.board, l.columns, l.config.slots));
   const [shake, setShake] = useState<number | null>(null);
@@ -147,7 +148,10 @@ export function Game({ levelNumber, onExit, onWin, onNext }: Props) {
         </button>
         <div className="topbar__title">
           <strong>Level {levelNumber}</strong>
-          <span>{level.config.sprite.name}</span>
+          <span>
+            {level.config.sprite.name}
+            {level.config.kind !== 'classic' && <em className={`tag tag--${level.config.kind}`}>{KIND_LABEL[level.config.kind]}</em>}
+          </span>
         </div>
         <button className="icon-btn" onClick={() => send({ type: 'reset', level })} aria-label="Restart level">
           ↻
@@ -188,18 +192,16 @@ export function Game({ levelNumber, onExit, onWin, onNext }: Props) {
           >
             {col.slice(0, VISIBLE_PER_COLUMN).map((n, i) => (
               <div key={n.id} className="column__item" style={{ ['--i' as string]: i }}>
-                <NibblerView color={level.palette[n.color]} left={n.appetite} size={i === 0 ? 56 : 40} />
+                {level.config.mystery && i > 0 ? (
+                  <NibblerView color="#6e5a86" left="?" mood="sleepy" size={40} />
+                ) : (
+                  <NibblerView color={level.palette[n.color]} left={n.appetite} size={i === 0 ? 56 : 40} />
+                )}
               </div>
             ))}
             {col.length > VISIBLE_PER_COLUMN && <div className="column__more">+{col.length - VISIBLE_PER_COLUMN}</div>}
           </button>
         ))}
-      </div>
-
-      <div className="boosters">
-        <button className="booster" disabled={state.extraSlotUsed || state.status !== 'playing'} onClick={() => send({ type: 'slot' })}>
-          ＋ Extra slot {state.extraSlotUsed ? '(used)' : '(free!)'}
-        </button>
       </div>
 
       {state.status !== 'playing' && (
@@ -216,18 +218,19 @@ export function Game({ levelNumber, onExit, onWin, onNext }: Props) {
                 <button className="btn" onClick={onExit}>
                   Levels
                 </button>
+                <button className="btn" onClick={onHome}>
+                  Home
+                </button>
               </>
             ) : (
               <>
                 <h2>Jammed!</h2>
                 <p>Every slot is full and nobody can reach their food.</p>
-                {!state.extraSlotUsed && (
-                  <button className="btn btn--primary" onClick={() => send({ type: 'slot' })}>
-                    Add a slot &amp; continue
-                  </button>
-                )}
-                <button className={`btn ${state.extraSlotUsed ? 'btn--primary' : ''}`} onClick={() => send({ type: 'reset', level })}>
+                <button className="btn btn--primary" onClick={() => send({ type: 'reset', level })}>
                   Try again
+                </button>
+                <button className="btn" onClick={onExit}>
+                  Levels
                 </button>
               </>
             )}

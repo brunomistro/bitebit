@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Game } from './components/Game';
+import { Game, KIND_LABEL } from './components/Game';
 import { HowToPlay } from './components/HowToPlay';
 import { NibblerView } from './components/NibblerView';
-import { SpriteThumb } from './components/SpriteThumb';
-import { HANDMADE_LEVELS, levelConfig } from './game/levels';
+import { LevelThumb } from './components/LevelThumb';
+import { HANDMADE_LEVELS, levelInfo } from './game/levels';
 import { load, save, type Saved } from './storage';
 import { setSoundEnabled, sfx } from './audio';
 
@@ -36,6 +36,7 @@ export default function App() {
         key={screen.level}
         levelNumber={screen.level}
         onExit={() => setScreen({ name: 'levels' })}
+        onHome={() => setScreen({ name: 'home' })}
         onWin={(n) => setSaved((s) => ({ ...s, unlocked: Math.max(s.unlocked, n + 1) }))}
         onNext={() => setScreen({ name: 'game', level: screen.level + 1 })}
       />
@@ -58,7 +59,7 @@ export default function App() {
         <div className="level-grid">
           {Array.from({ length: count }, (_, i) => i + 1).map((n) => {
             const locked = n > saved.unlocked;
-            const cfg = levelConfig(n);
+            const cfg = levelInfo(n);
             return (
               <button
                 key={n}
@@ -69,7 +70,8 @@ export default function App() {
                   setScreen({ name: 'game', level: n });
                 }}
               >
-                <SpriteThumb sprite={cfg.sprite} size={48} locked={locked} />
+                <LevelThumb n={n} size={48} locked={locked} />
+                {cfg.kind !== 'classic' && <i className={`tile-tag tag--${cfg.kind}`}>{KIND_LABEL[cfg.kind]}</i>}
                 <span>{locked ? '🔒' : n}</span>
               </button>
             );

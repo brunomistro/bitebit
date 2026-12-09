@@ -1,7 +1,7 @@
 // PROTOTYPE ONLY. A copy of the game wiring in components/Game.tsx so every
 // variant plays the real engine. Nothing in production imports this file.
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { addSlot, canDispatch, dispatch, newGame, step, stuckSlots, type GameState } from '../../game/engine';
+import { canDispatch, dispatch, newGame, step, stuckSlots, type GameState } from '../../game/engine';
 import { buildLevel, levelConfig, type Level } from '../../game/levels';
 import { sfx } from '../../audio';
 import type { BoardHandle } from '../../components/BoardCanvas';
@@ -12,7 +12,6 @@ const PARTICLE_MS = 380;
 type Action =
   | { type: 'tick' }
   | { type: 'tap'; column: number }
-  | { type: 'slot' }
   | { type: 'reset'; level: Level }
   | { type: 'force'; status: 'won' | 'lost' };
 
@@ -22,8 +21,6 @@ function reducer(s: GameState, a: Action): GameState {
       return step(s);
     case 'tap':
       return dispatch(s, a.column);
-    case 'slot':
-      return addSlot(s);
     case 'reset':
       return newGame(a.level.board, a.level.columns, a.level.config.slots);
     case 'force':
@@ -169,10 +166,6 @@ export function useGameSession(levelNumber: number, opts: SessionOptions = {}) {
     tap,
     canTap: (c: number) => canDispatch(state, c),
     reset: () => send({ type: 'reset', level }),
-    addSlot: () => {
-      sfx.tap();
-      send({ type: 'slot' });
-    },
   };
 }
 

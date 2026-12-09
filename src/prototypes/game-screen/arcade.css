@@ -1,0 +1,242 @@
+/* Arcade: pixel-native UI. Notched pixel borders, LED readouts, stepped motion. */
+.ar {
+  --ar-px: 3px;
+  --ar-bg: #140e1c;
+  --ar-panel: #201730;
+  --ar-line: #45325f;
+  --ar-line-hi: #6d5590;
+  --ar-ink: #fff2dc;
+  --ar-dim: #8f7fa8;
+  --ar-led: #ffb547;
+  --ar-led-off: #33263f;
+  --ar-accent-ink: #2a1800;
+
+  position: relative;
+  min-height: 100dvh;
+  color: var(--ar-ink);
+  background-color: var(--ar-bg);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 12px 12px;
+  font-family: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+/* faint scanlines over everything, never intercepting taps */
+.ar::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.12) 0 1px, transparent 1px 3px);
+}
+
+.ar__screen {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  padding: calc(var(--proto-top, 0px) + max(14px, env(safe-area-inset-top))) 18px max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Pixel border: four hard offset shadows leave the corners notched. */
+.ar-btn, .ar__well, .ar-slot, .ar-lane, .ar-card, .ar__meter {
+  --b: var(--ar-line);
+  box-shadow:
+    0 calc(var(--ar-px) * -1) 0 0 var(--b),
+    0 var(--ar-px) 0 0 var(--b),
+    calc(var(--ar-px) * -1) 0 0 0 var(--b),
+    var(--ar-px) 0 0 0 var(--b);
+}
+
+/* ---------- buttons ---------- */
+.ar-btn {
+  border: 0;
+  border-radius: 0;
+  background: var(--ar-panel);
+  color: var(--ar-ink);
+  font: inherit;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.ar-btn:active:not(:disabled) { transform: translateY(var(--ar-px)); }
+.ar-btn:focus-visible, .ar-lane:focus-visible { --b: var(--ar-led); outline: none; }
+.ar-btn--icon { width: 42px; height: 42px; flex: none; }
+.ar-btn--icon svg { width: 20px; height: 20px; fill: currentColor; }
+.ar-btn--wide { min-height: 46px; padding: 0 16px; align-self: center; }
+.ar-btn--primary { --b: #c47a12; background: var(--ar-led); color: var(--ar-accent-ink); }
+.ar-btn:disabled { color: var(--ar-dim); opacity: 0.5; }
+.ar-btn__key {
+  width: 22px; height: 22px; display: grid; place-items: center;
+  background: var(--ar-led); color: var(--ar-accent-ink);
+}
+.ar-btn:disabled .ar-btn__key { background: var(--ar-dim); }
+.ar-btn__count { color: var(--ar-led); font-variant-numeric: tabular-nums; }
+
+/* ---------- header ---------- */
+.ar__bar { display: flex; align-items: center; gap: 14px; }
+.ar__title { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; line-height: 1; }
+.ar__title strong { font-size: 1.15rem; letter-spacing: 0.08em; }
+.ar__label { font-size: 0.7rem; color: var(--ar-dim); letter-spacing: 0.16em; }
+
+/* ---------- HUD ---------- */
+.ar__hud { display: flex; flex-direction: column; gap: 8px; }
+.ar__meter {
+  display: grid;
+  grid-template-columns: repeat(20, 1fr);
+  gap: 3px;
+  padding: 4px;
+  margin: var(--ar-px);
+  background: #0c0812;
+}
+.ar__seg { height: 10px; background: var(--ar-led-off); }
+.ar__seg--on { background: var(--ar-led); box-shadow: 0 0 6px rgba(255, 181, 71, 0.6); }
+.ar__readouts {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ar-led);
+}
+.ar__readouts em { font-style: normal; color: var(--ar-dim); margin-right: 6px; font-size: 0.72rem; letter-spacing: 0.14em; }
+.ar__readouts i { font-style: normal; color: var(--ar-dim); }
+
+/* ---------- board well ---------- */
+.ar__well {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: var(--ar-px);
+  padding: 18px;
+  display: grid;
+  place-items: center;
+  background: #0b0710;
+}
+.ar__tick { position: absolute; width: 9px; height: 9px; border: 0 solid var(--ar-line-hi); }
+.ar__tick--tl { top: 6px; left: 6px; border-top-width: 3px; border-left-width: 3px; }
+.ar__tick--tr { top: 6px; right: 6px; border-top-width: 3px; border-right-width: 3px; }
+.ar__tick--bl { bottom: 6px; left: 6px; border-bottom-width: 3px; border-left-width: 3px; }
+.ar__tick--br { bottom: 6px; right: 6px; border-bottom-width: 3px; border-right-width: 3px; }
+.ar .board {
+  display: block;
+  max-width: 100%;
+  max-height: min(36vh, 340px);
+  width: auto;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+/* ---------- slots ---------- */
+.ar__slots {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 12px;
+  padding: 0 var(--ar-px);
+}
+.ar-slot {
+  position: relative;
+  aspect-ratio: 1;
+  max-height: 66px;
+  width: 100%;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  background: #0c0812;
+}
+.ar-slot--busy { --b: var(--c); }
+.ar-slot--stuck { --b: var(--ar-dim); }
+.ar-slot__id { position: absolute; top: 3px; left: 5px; font-size: 0.62rem; color: var(--ar-dim); }
+.ar-slot__critter { width: 88%; height: 88%; display: grid; place-items: center; animation: ar-pop 180ms steps(3, end); }
+.ar-slot__critter .nibbler { width: 100%; height: 100%; }
+@keyframes ar-pop {
+  from { transform: scale(0.5); }
+  to { transform: scale(1); }
+}
+
+/* ---------- lanes (columns) ---------- */
+.ar__lanes { display: flex; justify-content: center; gap: 14px; min-height: 190px; padding: 0 var(--ar-px); }
+.ar-lane {
+  flex: 1 1 0;
+  max-width: 100px;
+  border: 0;
+  border-radius: 0;
+  padding: 18px 4px 8px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--ar-panel);
+  color: inherit;
+  font: inherit;
+}
+.ar-lane:active:not(:disabled) { transform: translateY(var(--ar-px)); }
+.ar-lane:disabled { background: transparent; --b: var(--ar-led-off); justify-content: center; }
+.ar-lane--nope { animation: ar-nope 240ms steps(4, end); --b: #e5484d; }
+@keyframes ar-nope {
+  25% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-4px); }
+}
+.ar-lane__cursor {
+  position: absolute;
+  top: 2px;
+  font-size: 0.7rem;
+  line-height: 1;
+  color: var(--ar-led);
+  visibility: hidden;
+}
+.ar-lane__cursor--on { visibility: visible; animation: ar-blink 900ms steps(1, end) infinite; }
+@keyframes ar-blink { 50% { opacity: 0; } }
+.ar-lane__item { position: relative; z-index: calc(10 - var(--i)); margin-top: -4px; opacity: calc(1 - var(--i) * 0.18); }
+.ar-lane__item:first-child { margin-top: 0; }
+.ar-lane__more { margin-top: 4px; font-size: 0.72rem; color: var(--ar-dim); }
+.ar-lane__empty { font-size: 0.7rem; color: var(--ar-dim); letter-spacing: 0.14em; }
+
+/* ---------- end card ---------- */
+.ar-scrim {
+  position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 20px;
+  background: rgba(8, 5, 12, 0.82);
+}
+.ar-card {
+  width: min(340px, 100%);
+  padding: 22px 20px;
+  display: flex; flex-direction: column; align-items: stretch; gap: 14px; text-align: center;
+  background: var(--ar-panel);
+  animation: ar-card-in 200ms steps(4, end);
+}
+.ar-card--won { --b: var(--ar-led); }
+.ar-card--lost { --b: #e5484d; }
+.ar-card h2 { margin: 0; font-size: 2.2rem; letter-spacing: 0.12em; line-height: 1; }
+.ar-card--won h2 { color: var(--ar-led); text-shadow: 0 0 12px rgba(255, 181, 71, 0.5); }
+.ar-card--lost h2 { color: #ff8a8e; }
+.ar-card p { margin: 0; color: var(--ar-dim); font-size: 0.82rem; line-height: 1.5; text-transform: none; letter-spacing: 0.02em; }
+.ar-card__art { display: grid; place-items: center; padding: 12px; background: #0b0710; }
+.ar-card__art .thumb { image-rendering: pixelated; }
+.ar-card__stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+.ar-card__stats div { padding: 8px; background: #0c0812; }
+.ar-card__stats dt { font-size: 0.65rem; color: var(--ar-dim); letter-spacing: 0.16em; }
+.ar-card__stats dd { margin: 4px 0 0; font-size: 1.2rem; color: var(--ar-led); font-variant-numeric: tabular-nums; }
+.ar-card .ar-btn--wide { align-self: stretch; }
+@keyframes ar-card-in {
+  from { transform: scale(0.9); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.ar-fx { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 5; }
+
+@media (max-height: 720px) {
+  .ar__lanes { min-height: 170px; }
+  .ar .board { max-height: 30vh; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ar-slot__critter, .ar-card, .ar-lane--nope { animation: none; }
+  .ar-lane__cursor--on { animation: none; }
+}

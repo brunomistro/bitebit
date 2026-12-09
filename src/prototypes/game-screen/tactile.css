@@ -23,7 +23,7 @@
   max-width: 480px;
   margin: 0 auto;
   min-height: 100dvh;
-  padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  padding: calc(var(--proto-top, 0px) + max(12px, env(safe-area-inset-top))) 16px max(16px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -291,3 +291,6 @@
   .tc-key, .tc-tray, .tc-tray__face, .tc-ticket, .tc-btn, .tc__jar-fill { transition: none; }
   .tc-bowl__critter, .tc-card, .tc-tray--nope { animation: none; }
 }
+
+/* the sleepy critter on the Jammed card is decoration, not a counter */
+.tc-card__plate--jam .nibbler__badge { display: none; }

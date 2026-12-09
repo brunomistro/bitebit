@@ -64,7 +64,11 @@ export function Tactile({ levelNumber, forceEnd, onExit, onNext }: VariantProps)
               <span className="tc-tray__face">
                 {col.slice(0, VISIBLE).map((n, i) => (
                   <span key={n.id} className="tc-tray__item" style={{ ['--i' as string]: i }}>
+                    {level.config.mystery && i > 0 ? (
+                    <NibblerView color="#6e5a86" left="?" mood="sleepy" size={40} />
+                  ) : (
                     <NibblerView color={level.palette[n.color]} left={n.appetite} size={i === 0 ? 58 : 40} />
+                  )}
                   </span>
                 ))}
                 {col.length > VISIBLE && <span className="tc-tray__more">+{col.length - VISIBLE} more</span>}
@@ -73,12 +77,6 @@ export function Tactile({ levelNumber, forceEnd, onExit, onNext }: VariantProps)
             </button>
           ))}
         </div>
-
-        <button className="tc-ticket" disabled={state.extraSlotUsed || state.status !== 'playing'} onClick={g.addSlot}>
-          <span className="tc-ticket__plus" aria-hidden="true">+</span>
-          <span>Extra bowl</span>
-          <span className="tc-ticket__tag">{state.extraSlotUsed ? 'Used' : 'Free'}</span>
-        </button>
       </div>
 
       {state.status !== 'playing' && (
@@ -107,13 +105,11 @@ export function Tactile({ levelNumber, forceEnd, onExit, onNext }: VariantProps)
                 </div>
                 <h2 id="tc-end-title">Jammed!</h2>
                 <p>Every bowl is full and nobody can reach their food.</p>
-                {!state.extraSlotUsed && (
-                  <button className="tc-btn tc-btn--primary" onClick={g.addSlot}>
-                    Add a bowl &amp; continue
-                  </button>
-                )}
-                <button className={`tc-btn ${state.extraSlotUsed ? 'tc-btn--primary' : ''}`} onClick={g.reset}>
+                <button className="tc-btn tc-btn--primary" onClick={g.reset}>
                   Try again
+                </button>
+                <button className="tc-btn" onClick={onExit}>
+                  Levels
                 </button>
               </>
             )}

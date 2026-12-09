@@ -174,7 +174,9 @@ export function HowToPlay({ repoUrl, onPlay }: { repoUrl: string; onPlay(): void
       </ol>
 
       <p className="hp-tip">
-        <strong>Tip:</strong> stuck? Tap <strong>＋ Extra slot</strong>. You get one free per level.
+        <strong>Heads up:</strong> slots and columns get tighter as you go, from 5 + 5 down to 4 + 4. Watch for{' '}
+        <strong>Snack</strong> levels (a breather), <strong>Feast</strong> levels (big and tough) and{' '}
+        <strong>Mystery</strong> levels, where only the front Nibbler of each column shows.
       </p>
 
       <button className="btn btn--primary btn--big" onClick={onPlay}>

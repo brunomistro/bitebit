@@ -30,7 +30,7 @@ export function Arcade({ levelNumber, forceEnd, onExit, onNext }: VariantProps) 
           </div>
           <button className="ar-btn ar-btn--icon" onClick={g.reset} aria-label="Restart level">
             <svg viewBox="0 0 8 8" aria-hidden="true" shapeRendering="crispEdges">
-              <path d="M2 1h4v1H2zM1 2h1v4H1zM2 6h4v1H2zM6 4h1v2H6zM5 1h1v1H5zM6 2h1v1H6zM5 3h2v1H5z" />
+              <path d="M2 1h3v1H2zM6 1h1v1H6zM1 2h1v1H1zM5 2h2v1H5zM0 3h1v2H0zM4 3h3v1H4zM7 5h1v1H7zM1 6h1v1H1zM6 6h1v1H6zM2 7h4v1H2z" />
             </svg>
           </button>
         </header>
@@ -91,7 +91,11 @@ export function Arcade({ levelNumber, forceEnd, onExit, onNext }: VariantProps) 
               </span>
               {col.slice(0, VISIBLE).map((n, i) => (
                 <span key={n.id} className="ar-lane__item" style={{ ['--i' as string]: i }}>
-                  <NibblerView color={level.palette[n.color]} left={n.appetite} size={i === 0 ? 54 : 38} />
+                  {level.config.mystery && i > 0 ? (
+                    <NibblerView color="#6e5a86" left="?" mood="sleepy" size={38} />
+                  ) : (
+                    <NibblerView color={level.palette[n.color]} left={n.appetite} size={i === 0 ? 54 : 38} />
+                  )}
                 </span>
               ))}
               {col.length > VISIBLE && <span className="ar-lane__more">+{pad(col.length - VISIBLE, 2)}</span>}
@@ -99,12 +103,6 @@ export function Arcade({ levelNumber, forceEnd, onExit, onNext }: VariantProps) 
             </button>
           ))}
         </div>
-
-        <button className="ar-btn ar-btn--wide" disabled={state.extraSlotUsed || state.status !== 'playing'} onClick={g.addSlot}>
-          <span className="ar-btn__key">+</span>
-          Extra slot
-          <span className="ar-btn__count">{state.extraSlotUsed ? '×0' : '×1'}</span>
-        </button>
       </div>
 
       {state.status !== 'playing' && (
@@ -139,13 +137,11 @@ export function Arcade({ levelNumber, forceEnd, onExit, onNext }: VariantProps) 
                 <span className="ar__label">Stage {pad(levelNumber, 2)}</span>
                 <h2 id="ar-end-title">Jammed</h2>
                 <p>All slots full. Nobody can reach their food.</p>
-                {!state.extraSlotUsed && (
-                  <button className="ar-btn ar-btn--wide ar-btn--primary" onClick={g.addSlot}>
-                    + Slot &amp; continue
-                  </button>
-                )}
-                <button className={`ar-btn ar-btn--wide ${state.extraSlotUsed ? 'ar-btn--primary' : ''}`} onClick={g.reset}>
+                <button className="ar-btn ar-btn--wide ar-btn--primary" onClick={g.reset}>
                   Retry
+                </button>
+                <button className="ar-btn ar-btn--wide" onClick={onExit}>
+                  Stage select
                 </button>
               </>
             )}
