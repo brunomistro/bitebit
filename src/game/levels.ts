@@ -144,8 +144,7 @@ function proceduralInfo(n: number): LevelInfo {
   const k = n - HANDMADE_LEVELS; // 1, 2, 3, ...
   const r = new Rand(0x5eed + n * 7919);
   const ramp = Math.min(1, k / 60);
-  const kind: LevelKind =
-    n % 10 === 0 ? 'feast' : n % 5 === 0 ? 'snack' : k > 4 && r.chance(0.25) ? 'mystery' : 'classic';
+  const kind: LevelKind = n % 10 === 0 ? 'feast' : n % 5 === 0 ? 'snack' : k > 4 && r.chance(0.25) ? 'mystery' : 'classic';
 
   let size = Math.round(15 + ramp * 9) + r.int(-1, 1);
   let difficulty = 0.35 + ramp * 0.5; // 0.35 → 0.85

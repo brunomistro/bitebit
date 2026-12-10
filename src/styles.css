@@ -303,6 +303,7 @@ a { color: inherit; }
 /* ---------- home ---------- */
 .home { justify-content: space-between; }
 .home__top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.home__settings { display: flex; gap: 8px; }
 .home__hero {
   display: flex;
   flex-direction: column;
