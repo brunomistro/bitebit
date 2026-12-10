@@ -8,7 +8,7 @@ import { HANDMADE_LEVELS, levelInfo } from './game/levels';
 import { load, save, type Saved } from './storage';
 import { applyPalette, PALETTES } from './palettes';
 import { setSoundEnabled, sfx } from './audio';
-import { canVibrate, setVibrateEnabled } from './haptics';
+import { BUZZ_MS, canVibrate, setVibrateEnabled } from './haptics';
 import { devUnlocked } from './dev/fixtures';
 
 type Screen = { name: 'home' } | { name: 'levels' } | { name: 'game'; level: number } | { name: 'help' };
@@ -173,7 +173,11 @@ export default function App() {
               className="chip"
               aria-label="Vibrate when Nibblers eat"
               aria-pressed={saved.vibrate}
-              onClick={() => setSaved((s) => ({ ...s, vibrate: !s.vibrate }))}
+              onClick={() => {
+                // A sample buzz on switching on, so players feel it works before a level.
+                if (!saved.vibrate) navigator.vibrate(BUZZ_MS);
+                setSaved((s) => ({ ...s, vibrate: !s.vibrate }));
+              }}
             >
               <VibrateIcon on={saved.vibrate} />
             </button>

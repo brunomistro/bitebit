@@ -34,3 +34,4 @@ Rules learned from design reviews. Each one has its reason and, in a comment, th
 - **App-wide settings (palette, vibration, sound) live in the home screen's top bar. The vibration switch only shows on phones that can vibrate. The palette picker is a pill-shaped control with a ring that slides to the chosen swatch.**
   Why: the settings stay visible without crowding the main actions.
   <!-- 2026-12-08: "the color pallete buttons should be at the top part, and in a pill shaped slider option" -->
+  <!-- 2026-12-10: "when in mobile, when a mibble eats, the phone should vibrate a little, this feature should have and on and off switch" -->

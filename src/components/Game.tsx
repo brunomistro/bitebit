@@ -84,13 +84,16 @@ export function Game({ levelNumber: requested, onExit, onHome, onWin, onNext }: 
   }, [busy]);
 
   // Sounds, a little buzz and flying crumbs for every bite.
+  const lastBiteSfx = useRef(-Infinity);
   useEffect(() => {
     if (state.lastBites.length) {
-      if (state.tick % 2 === 0) {
-        sfx.bite();
-        buzz();
-      }
       const now = performance.now();
+      // Every other tick's worth of time, not tick parity, so a lone bite on an odd tick still sounds.
+      if (now - lastBiteSfx.current >= TICK_MS * 2 - 10) {
+        lastBiteSfx.current = now;
+        sfx.bite();
+      }
+      buzz();
       for (const [cell, slot] of state.lastBites) {
         const from = boardRef.current?.cellCenter(cell);
         const el = slotRefs.current[slot];
