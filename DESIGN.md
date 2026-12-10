@@ -31,6 +31,6 @@ Rules learned from design reviews. Each one has its reason and, in a comment, th
 
 ## Interaction
 
-- **App-wide settings (palette, sound) live in the home screen's top bar. The palette picker is a pill-shaped control with a ring that slides to the chosen swatch.**
+- **App-wide settings (palette, vibration, sound) live in the home screen's top bar. The vibration switch only shows on phones that can vibrate. The palette picker is a pill-shaped control with a ring that slides to the chosen swatch.**
   Why: the settings stay visible without crowding the main actions.
   <!-- 2026-12-08: "the color pallete buttons should be at the top part, and in a pill shaped slider option" -->

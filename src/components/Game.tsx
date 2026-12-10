@@ -2,6 +2,7 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { canDispatch, dispatch, newGame, step, stuckSlots, type GameState } from '../game/engine';
 import { buildLevel, levelConfig, type Level } from '../game/levels';
 import { sfx } from '../audio';
+import { buzz } from '../haptics';
 import { BoardCanvas, type BoardHandle } from './BoardCanvas';
 import { NibblerView } from './NibblerView';
 import { SpriteThumb } from './SpriteThumb';
@@ -82,10 +83,13 @@ export function Game({ levelNumber: requested, onExit, onHome, onWin, onNext }: 
     return () => clearInterval(id);
   }, [busy]);
 
-  // Sounds + flying crumbs for every bite.
+  // Sounds, a little buzz and flying crumbs for every bite.
   useEffect(() => {
     if (state.lastBites.length) {
-      if (state.tick % 2 === 0) sfx.bite();
+      if (state.tick % 2 === 0) {
+        sfx.bite();
+        buzz();
+      }
       const now = performance.now();
       for (const [cell, slot] of state.lastBites) {
         const from = boardRef.current?.cellCenter(cell);
