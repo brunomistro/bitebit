@@ -73,8 +73,6 @@ export function Game({ levelNumber: requested, onExit, onHome, onWin, onNext }: 
   const particles = useRef<Particle[]>([]);
   const wakeFx = useRef<() => void>(() => {});
 
-  useEffect(() => send({ type: 'reset', level }), [level]);
-
   const busy = state.status === 'playing' && state.slots.some(Boolean);
   useEffect(() => {
     if (!busy) return;
@@ -251,7 +249,7 @@ export function Game({ levelNumber: requested, onExit, onHome, onWin, onNext }: 
               <span className="queue__stack" key={col[0]?.id ?? 'done'}>
                 {shown.map((n, i) => (
                   <span key={n.id} className="queue__item" style={{ ['--i' as string]: i }}>
-                    {level.config.mystery && i > 0 ? (
+                    {kind === 'mystery' && i > 0 ? (
                       <NibblerView color={HIDDEN_COLOR} left="?" mood="sleepy" />
                     ) : (
                       <NibblerView color={level.palette[n.color]} left={n.appetite} />

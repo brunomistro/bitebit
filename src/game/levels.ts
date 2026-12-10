@@ -1,9 +1,7 @@
 import { SPRITES, type Sprite } from './art';
 import { EMPTY, exposedCells, makeBoard, step, newGame, type Board, type Nibbler } from './engine';
 import { ARCHETYPES, generateFood } from './procgen';
-import { Rand, rng } from './rng';
-
-export { rng };
+import { Rand } from './rng';
 
 export type LevelKind = 'classic' | 'snack' | 'feast' | 'mystery';
 
@@ -17,9 +15,8 @@ export interface LevelConfig {
   seed: number;
   /** Food family of the picture ('handmade' for the tutorial set). */
   archetype: string;
+  /** 'mystery' levels hide every Nibbler except the top of each column. */
   kind: LevelKind;
-  /** Mystery levels hide every Nibbler except the top of each column. */
-  mystery: boolean;
   /** 0 = easiest … 1 = hardest. Decides the tier (waiting slots + Nibbler columns). */
   difficulty: number;
   /** Index into DIFFICULTY_TIERS. */
@@ -45,8 +42,14 @@ export type LevelInfo = Omit<LevelConfig, 'sprite'> & {
   maxColors: number;
 };
 
-const infoCache = new Map<number, LevelInfo>();
-const configCache = new Map<number, LevelConfig>();
+/** Cache a pure function of a level number. */
+function memo<T>(f: (n: number) => T): (n: number) => T {
+  const cache = new Map<number, T>();
+  return (n) => {
+    if (!cache.has(n)) cache.set(n, f(n));
+    return cache.get(n)!;
+  };
+}
 
 /**
  * Archetypes are dealt from a shuffled deck, one deck per "chapter": every food
@@ -100,22 +103,13 @@ function rules(difficulty: number) {
 }
 
 /** A level's rules (kind, tier, slots, columns, …) without generating its picture. */
-export function levelInfo(n: number): LevelInfo {
-  let info = infoCache.get(n);
-  if (!info) infoCache.set(n, (info = n <= HANDMADE_LEVELS ? handmadeInfo(n) : proceduralInfo(n)));
-  return info;
-}
+export const levelInfo = memo((n): LevelInfo => (n <= HANDMADE_LEVELS ? handmadeInfo(n) : proceduralInfo(n)));
 
 /** The full level, including its picture. Each level is built on its own. */
-export function levelConfig(n: number): LevelConfig {
-  let cfg = configCache.get(n);
-  if (!cfg) {
-    const info = levelInfo(n);
-    const sprite = n <= HANDMADE_LEVELS ? SPRITES[n - 1] : pictureFor(info);
-    configCache.set(n, (cfg = { ...info, sprite }));
-  }
-  return cfg;
-}
+export const levelConfig = memo((n): LevelConfig => {
+  const info = levelInfo(n);
+  return { ...info, sprite: n <= HANDMADE_LEVELS ? SPRITES[n - 1] : pictureFor(info) };
+});
 
 function handmadeInfo(n: number): LevelInfo {
   // Tutorial: 0 for the first three levels, rising to 0.35 at level 13
@@ -130,7 +124,6 @@ function handmadeInfo(n: number): LevelInfo {
     seed: 1337 + n * 7919,
     archetype: 'handmade',
     kind: 'classic',
-    mystery: false,
     size: Math.max(rows.length, rows[0].length),
     maxColors: Object.keys(SPRITES[n - 1].palette).length,
   };
@@ -181,7 +174,6 @@ function proceduralInfo(n: number): LevelInfo {
     seed: 1337 + n * 7919,
     archetype: archetypeFor(k - 1),
     kind,
-    mystery: kind === 'mystery',
     size,
     maxColors,
   };
@@ -202,12 +194,7 @@ function candidate(info: LevelInfo, salt: number): Sprite {
 }
 
 /** Fingerprint of a level's first-choice picture (cached; no recursion). */
-const firstChoice = new Map<number, string>();
-function firstChoiceFingerprint(m: number): string {
-  let f = firstChoice.get(m);
-  if (f === undefined) firstChoice.set(m, (f = fingerprint(candidate(levelInfo(m), 0))));
-  return f;
-}
+const firstChoiceFingerprint = memo((m) => fingerprint(candidate(levelInfo(m), 0)));
 
 /**
  * A level's picture depends only on its own number. It is re-rolled (a fixed
@@ -260,7 +247,7 @@ export function spriteToBoard(sprite: Sprite, scale: number): { board: Board; pa
  * this order always clears the board – every level is solvable.
  */
 export function buildLevel(cfg: LevelConfig): Level {
-  const rand = rng(cfg.seed);
+  const rand = new Rand(cfg.seed);
   const { board, palette } = spriteToBoard(cfg.sprite, cfg.scale);
   let sim = newGame(board, [], 1);
   const solution: Nibbler[] = [];
@@ -269,8 +256,8 @@ export function buildLevel(cfg: LevelConfig): Level {
   while (sim.status === 'playing') {
     const exposed = exposedCells(sim.board);
     const colors = [...new Set(exposed.map((i) => sim.board.cells[i]))];
-    const color = colors[Math.floor(rand() * colors.length)];
-    const target = cfg.bite[0] + Math.floor(rand() * (cfg.bite[1] - cfg.bite[0] + 1));
+    const color = rand.pick(colors);
+    const target = rand.int(cfg.bite[0], cfg.bite[1]);
     sim = { ...sim, slots: [{ id, color, appetite: target, eaten: 0 }] };
     let eaten = 0;
     while (eaten < target && sim.status === 'playing') {
@@ -300,7 +287,7 @@ export function buildLevel(cfg: LevelConfig): Level {
 
   // Deal the solution order into columns, keeping order within each column.
   const columns: Nibbler[][] = Array.from({ length: cfg.columns }, () => []);
-  for (const n of solution) columns[Math.floor(rand() * cfg.columns)].push(n);
+  for (const n of solution) rand.pick(columns).push(n);
   // Never leave a column empty when there is enough to go around.
   for (let c = 0; c < columns.length; c++) {
     if (columns[c].length === 0) {
