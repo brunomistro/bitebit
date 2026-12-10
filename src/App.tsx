@@ -1,18 +1,34 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Game, KIND_LABEL } from './components/Game';
 import { HowToPlay } from './components/HowToPlay';
 import { NibblerView } from './components/NibblerView';
 import { LevelThumb } from './components/LevelThumb';
-import { BackIcon, CheckIcon, LockIcon, RepoIcon, SoundIcon } from './components/Icons';
+import { BackIcon, CheckIcon, LockIcon, RepoIcon, SoundIcon, VibrateIcon } from './components/Icons';
 import { HANDMADE_LEVELS, levelInfo } from './game/levels';
 import { load, save, type Saved } from './storage';
 import { applyPalette, PALETTES } from './palettes';
 import { setSoundEnabled, sfx } from './audio';
+import { BUZZ_MS, canVibrate, setVibrateEnabled } from './haptics';
 import { devUnlocked } from './dev/fixtures';
 
 type Screen = { name: 'home' } | { name: 'levels' } | { name: 'game'; level: number } | { name: 'help' };
 
 const REPO_URL = 'https://github.com/brunomistro/bitebit';
+
+function PageHeader({ left, title, subtitle, right }: { left: ReactNode; title: string; subtitle: string; right: ReactNode }) {
+  return (
+    <header className="hud">
+      {left}
+      <div className="status status--plain">
+        <span className="status__text">
+          <strong>{title}</strong>
+          <span>{subtitle}</span>
+        </span>
+      </div>
+      {right}
+    </header>
+  );
+}
 
 export default function App() {
   const [saved, setSaved] = useState<Saved>(load);
@@ -21,12 +37,17 @@ export default function App() {
   useEffect(() => {
     save(saved);
     setSoundEnabled(saved.sound);
+    setVibrateEnabled(saved.vibrate);
   }, [saved]);
 
   useEffect(() => applyPalette(saved.palette), [saved.palette]);
   // Open the level grid on the player's current level (stable ref: runs once on mount, not on every render).
   const scrollToCurrent = useCallback((el: HTMLButtonElement | null) => el?.scrollIntoView({ block: 'center' }), []);
   const unlocked = devUnlocked() ?? saved.unlocked;
+  const play = (level: number) => {
+    sfx.tap();
+    setScreen({ name: 'game', level });
+  };
 
   const soundBtn = (
     <button
@@ -62,16 +83,12 @@ export default function App() {
     const cleared = unlocked - 1;
     return (
       <div className="page">
-        <header className="hud">
-          {backHome}
-          <div className="status status--plain">
-            <span className="status__text">
-              <strong>Levels</strong>
-              <span>{cleared === 0 ? 'Start with level 1' : `${cleared} cleared`}</span>
-            </span>
-          </div>
-          {soundBtn}
-        </header>
+        <PageHeader
+          left={backHome}
+          title="Levels"
+          subtitle={cleared === 0 ? 'Start with level 1' : `${cleared} cleared`}
+          right={soundBtn}
+        />
         <div className="level-grid">
           {Array.from({ length: count }, (_, i) => i + 1).map((n) => {
             const locked = n > unlocked;
@@ -84,12 +101,9 @@ export default function App() {
                 className={`level-tile ${locked ? 'level-tile--locked' : ''}`}
                 disabled={locked}
                 aria-label={`Level ${n}${cfg.kind !== 'classic' ? `, ${KIND_LABEL[cfg.kind]}` : ''}${locked ? ', locked' : done ? ', cleared' : ''}`}
-                onClick={() => {
-                  sfx.tap();
-                  setScreen({ name: 'game', level: n });
-                }}
+                onClick={() => play(n)}
               >
-                <span className="level-tile__art">{locked ? <LockIcon /> : <LevelThumb n={n} size={72} locked={false} />}</span>
+                <span className="level-tile__art">{locked ? <LockIcon /> : <LevelThumb n={n} size={72} />}</span>
                 <span>{n}</span>
                 {cfg.kind !== 'classic' && <span className={`tag level-tile__tag tag--${cfg.kind}`}>{KIND_LABEL[cfg.kind]}</span>}
                 {done && (
@@ -108,23 +122,13 @@ export default function App() {
   if (screen.name === 'help') {
     return (
       <div className="page">
-        <header className="hud">
-          {backHome}
-          <div className="status status--plain">
-            <span className="status__text">
-              <strong>How to play</strong>
-              <span>Five quick steps</span>
-            </span>
-          </div>
-          <span className="chip chip--ghost" aria-hidden="true" />
-        </header>
-        <HowToPlay
-          repoUrl={REPO_URL}
-          onPlay={() => {
-            sfx.tap();
-            setScreen({ name: 'game', level: unlocked });
-          }}
+        <PageHeader
+          left={backHome}
+          title="How to play"
+          subtitle="Five quick steps"
+          right={<span className="chip chip--ghost" aria-hidden="true" />}
         />
+        <HowToPlay repoUrl={REPO_URL} onPlay={() => play(unlocked)} />
       </div>
     );
   }
@@ -165,7 +169,23 @@ export default function App() {
             ))}
           </div>
         </fieldset>
-        {soundBtn}
+        <div className="home__settings">
+          {canVibrate && (
+            <button
+              className="chip"
+              aria-label="Vibrate when Nibblers eat"
+              aria-pressed={saved.vibrate}
+              onClick={() => {
+                // A sample buzz on switching on, so players feel it works before a level.
+                if (!saved.vibrate) navigator.vibrate(BUZZ_MS);
+                setSaved((s) => ({ ...s, vibrate: !s.vibrate }));
+              }}
+            >
+              <VibrateIcon on={saved.vibrate} />
+            </button>
+          )}
+          {soundBtn}
+        </div>
       </div>
       <div className="home__hero tile">
         <div className="home__critters" aria-hidden="true">
@@ -177,13 +197,7 @@ export default function App() {
         <p className="tagline">A cozy pixel-food puzzle. Free, open source, no ads.</p>
       </div>
       <div className="home__actions">
-        <button
-          className="btn btn--primary btn--big"
-          onClick={() => {
-            sfx.tap();
-            setScreen({ name: 'game', level: unlocked });
-          }}
-        >
+        <button className="btn btn--primary btn--big" onClick={() => play(unlocked)}>
           {unlocked > 1 ? `Continue · Level ${unlocked}` : 'Play'}
         </button>
         <button className="btn" onClick={() => setScreen({ name: 'levels' })}>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { canDispatch, dispatch, newGame, step, stuckSlots, type GameState } from '../game/engine';
 import { buildLevel, levelConfig, type Level } from '../game/levels';
 import { sfx } from '../audio';
+import { buzz } from '../haptics';
 import { BoardCanvas, type BoardHandle } from './BoardCanvas';
 import { NibblerView } from './NibblerView';
 import { SpriteThumb } from './SpriteThumb';
@@ -63,17 +64,18 @@ export function Game({ levelNumber: requested, onExit, onHome, onWin, onNext }: 
   const shakeTimer = useRef(0);
   const [closing, setClosing] = useState(false);
   const closeTimer = useRef(0);
-  useEffect(() => () => {
-    clearTimeout(closeTimer.current);
-    clearTimeout(shakeTimer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      clearTimeout(closeTimer.current);
+      clearTimeout(shakeTimer.current);
+    },
+    [],
+  );
   const boardRef = useRef<BoardHandle>(null);
   const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
   const fxRef = useRef<HTMLCanvasElement>(null);
   const particles = useRef<Particle[]>([]);
   const wakeFx = useRef<() => void>(() => {});
-
-  useEffect(() => send({ type: 'reset', level }), [level]);
 
   const busy = state.status === 'playing' && state.slots.some(Boolean);
   useEffect(() => {
@@ -82,11 +84,17 @@ export function Game({ levelNumber: requested, onExit, onHome, onWin, onNext }: 
     return () => clearInterval(id);
   }, [busy]);
 
-  // Sounds + flying crumbs for every bite.
+  // Sounds, a little buzz and flying crumbs for every bite.
+  const lastBiteSfx = useRef(-Infinity);
   useEffect(() => {
     if (state.lastBites.length) {
-      if (state.tick % 2 === 0) sfx.bite();
       const now = performance.now();
+      // Every other tick's worth of time, not tick parity, so a lone bite on an odd tick still sounds.
+      if (now - lastBiteSfx.current >= TICK_MS * 2 - 10) {
+        lastBiteSfx.current = now;
+        sfx.bite();
+      }
+      buzz();
       for (const [cell, slot] of state.lastBites) {
         const from = boardRef.current?.cellCenter(cell);
         const el = slotRefs.current[slot];
@@ -196,7 +204,14 @@ export function Game({ levelNumber: requested, onExit, onHome, onWin, onNext }: 
         <div className="status">
           <svg className="ring" viewBox="0 0 44 44" aria-hidden="true">
             <circle cx="22" cy="22" r={RING_R} className="ring__track" />
-            <circle cx="22" cy="22" r={RING_R} className="ring__fill" strokeDasharray={RING_C} strokeDashoffset={RING_C * (1 - progress)} />
+            <circle
+              cx="22"
+              cy="22"
+              r={RING_R}
+              className="ring__fill"
+              strokeDasharray={RING_C}
+              strokeDashoffset={RING_C * (1 - progress)}
+            />
           </svg>
           <span className={`ring__num ${String(levelNumber).length >= 4 ? 'ring__num--long' : ''}`} aria-hidden="true">
             {levelNumber}
@@ -251,7 +266,7 @@ export function Game({ levelNumber: requested, onExit, onHome, onWin, onNext }: 
               <span className="queue__stack" key={col[0]?.id ?? 'done'}>
                 {shown.map((n, i) => (
                   <span key={n.id} className="queue__item" style={{ ['--i' as string]: i }}>
-                    {level.config.mystery && i > 0 ? (
+                    {kind === 'mystery' && i > 0 ? (
                       <NibblerView color={HIDDEN_COLOR} left="?" mood="sleepy" />
                     ) : (
                       <NibblerView color={level.palette[n.color]} left={n.appetite} />

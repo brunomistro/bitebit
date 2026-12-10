@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, FolderGit2, Lock, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { Check, ChevronLeft, FolderGit2, Lock, RotateCcw, Vibrate, VibrateOff, Volume2, VolumeX } from 'lucide-react';
 
 // Lucide icons with the game's defaults. Color comes from currentColor.
 const base = { className: 'icon', strokeWidth: 2.4, 'aria-hidden': true } as const;
@@ -9,6 +9,10 @@ export const LockIcon = () => <Lock {...base} strokeWidth={2.2} />;
 export const CheckIcon = () => <Check {...base} strokeWidth={3} />;
 export const SoundIcon = ({ on }: { on: boolean }) => {
   const Icon = on ? Volume2 : VolumeX;
+  return <Icon {...base} strokeWidth={2.2} />;
+};
+export const VibrateIcon = ({ on }: { on: boolean }) => {
+  const Icon = on ? Vibrate : VibrateOff;
   return <Icon {...base} strokeWidth={2.2} />;
 };
 

@@ -29,7 +29,7 @@ function rgbToHex([r, g, b]: RGB): string {
 }
 
 /** Mix toward black (amt < 0) or white (amt > 0). */
-export function shade(hex: string, amt: number): string {
+function shade(hex: string, amt: number): string {
   const c = hexToRgb(hex);
   const t = amt < 0 ? 0 : 255;
   const k = Math.abs(amt);
@@ -63,7 +63,7 @@ const on =
   (c) =>
     cols.includes(c);
 
-export class Pix {
+class Pix {
   c: Cell[];
   constructor(
     public w: number,
@@ -241,8 +241,7 @@ const berry: Painter = (r, S) => {
   for (let y = 0; y < S; y++) {
     const t = (y + 0.5 - y0) / (y1 - y0);
     if (t < 0 || t > 1) continue;
-    const half =
-      t < 0.3 ? half0 * Math.sqrt(1 - ((0.3 - t) / 0.3) ** 2 * 0.5) : half0 * (1 - ((t - 0.3) / 0.7) ** 1.5);
+    const half = t < 0.3 ? half0 * Math.sqrt(1 - ((0.3 - t) / 0.3) ** 2 * 0.5) : half0 * (1 - ((t - 0.3) / 0.7) ** 1.5);
     for (let x = 0; x < S; x++) {
       const dx = x + 0.5 - cx;
       if (Math.abs(dx) <= half) p.set(x, y, dx > half * 0.5 && t > 0.2 ? dark : b.c);
@@ -302,8 +301,7 @@ const donut: Painter = (r, S) => {
   const decor = r.pick(['Sprinkle', 'Drizzle', 'Dotty', 'Glazed']);
   if (decor === 'Sprinkle' || decor === 'Dotty') {
     const cols = distinct(r, SPRINKLES, decor === 'Dotty' ? 1 : r.int(1, 3), (c) => c, [g.c, dough]);
-    for (let i = 0; i < p.c.length; i++)
-      if (p.c[i] === g.c && r.chance(decor === 'Dotty' ? 0.08 : 0.12)) p.c[i] = r.pick(cols);
+    for (let i = 0; i < p.c.length; i++) if (p.c[i] === g.c && r.chance(decor === 'Dotty' ? 0.08 : 0.12)) p.c[i] = r.pick(cols);
   } else if (decor === 'Drizzle') {
     const col = g.c === CHOC ? '#fbf3e0' : CHOC;
     const n = r.int(3, 5);
@@ -312,7 +310,7 @@ const donut: Painter = (r, S) => {
       p.line(x0, S * 0.15, x0 + S * 0.25, S * 0.85, col, on(g.c));
     }
   }
-  return { name: `${g.n} ${decor === 'Glazed' ? 'Glazed' : decor} Donut`, pix: p };
+  return { name: `${g.n} ${decor} Donut`, pix: p };
 };
 
 const SPONGES = [
@@ -430,7 +428,11 @@ const iceCream: Painter = (r, S) => {
     const t = (y - coneTop) / (S - coneTop);
     return t >= 0 && t <= 1 && Math.abs(x - cx) <= coneHalf * (1 - t) + 0.4;
   }, cone);
-  p.paint((x, y) => (Math.floor(x) + Math.floor(y)) % 3 === 0 || (Math.floor(x) - Math.floor(y) + 99) % 3 === 0, '#a8682a', on(cone));
+  p.paint(
+    (x, y) => (Math.floor(x) + Math.floor(y)) % 3 === 0 || (Math.floor(x) - Math.floor(y) + 99) % 3 === 0,
+    '#a8682a',
+    on(cone),
+  );
   const fl = distinct(r, FLAVORS, scoops, (f) => f.c);
   scoops = fl.length;
   const rs = Math.min(S * 0.24, (coneTop - 1) / (scoops * 1.55 + 0.2));
@@ -452,39 +454,58 @@ const iceCream: Painter = (r, S) => {
     p.line(cx, topY - 1, cx + 2, topY - S * 0.1, STEM);
   } else if (top === 'chips') p.speckle(r, 0.1, CHOC, on(fl[scoops - 1].c));
   else if (top === 'sprinkles') p.speckle(r, 0.12, r.pick(SPRINKLES), on(fl[scoops - 1].c));
-  const name =
-    scoops === 1 ? `${fl[0].n} Cone` : scoops === 2 ? `${fl[1].n} & ${fl[0].n} Cone` : `Triple Scoop ${fl[2].n}`;
+  const name = scoops === 1 ? `${fl[0].n} Cone` : scoops === 2 ? `${fl[1].n} & ${fl[0].n} Cone` : `Triple Scoop ${fl[2].n}`;
   return { name, pix: p };
 };
 
 type Layer = { n: string; h: number; draw: (p: Pix, y0: number, y1: number, x0: number, x1: number, r: Rand) => void };
 
 const FILLINGS: Layer[] = [
-  { n: 'Lettuce', h: 2, draw: (p, y0, y1, x0, x1) => {
-    p.rect(x0 - 1, y0 + 1, x1 + 1, y1, '#5cbf4a');
-    for (let x = x0 - 1; x <= x1 + 1; x += 2) p.set(x, y0, '#5cbf4a');
-  } },
-  { n: 'Cheese', h: 1, draw: (p, y0, y1, x0, x1, r) => {
-    p.rect(x0, y0, x1, y1, '#ffcc33');
-    for (let i = 0; i < 3; i++) {
-      const x = r.int(Math.round(x0) + 1, Math.round(x1) - 1);
-      p.rect(x, y1 + 1, x, y1 + 2, '#ffcc33');
-    }
-  } },
+  {
+    n: 'Lettuce',
+    h: 2,
+    draw: (p, y0, y1, x0, x1) => {
+      p.rect(x0 - 1, y0 + 1, x1 + 1, y1, '#5cbf4a');
+      for (let x = x0 - 1; x <= x1 + 1; x += 2) p.set(x, y0, '#5cbf4a');
+    },
+  },
+  {
+    n: 'Cheese',
+    h: 1,
+    draw: (p, y0, y1, x0, x1, r) => {
+      p.rect(x0, y0, x1, y1, '#ffcc33');
+      for (let i = 0; i < 3; i++) {
+        const x = r.int(Math.round(x0) + 1, Math.round(x1) - 1);
+        p.rect(x, y1 + 1, x, y1 + 2, '#ffcc33');
+      }
+    },
+  },
   { n: 'Beef', h: 3, draw: (p, y0, y1, x0, x1) => p.rect(x0, y0, x1, y1, '#6b3a22') },
   { n: 'Tomato', h: 2, draw: (p, y0, y1, x0, x1) => p.rect(x0 + 1, y0, x1 - 1, y1, '#e5484d') },
   { n: 'Onion', h: 1, draw: (p, y0, y1, x0, x1) => p.rect(x0 + 1, y0, x1 - 1, y1, '#b57cf2') },
-  { n: 'Bacon', h: 2, draw: (p, y0, y1, x0, x1) => {
-    p.rect(x0 - 1, y0, x1 + 1, y1, '#c94b4b');
-    for (let x = x0; x <= x1; x += 3) p.set(x, y0 + ((x / 3) % 2 ? 0 : 1), '#f3b0a0');
-  } },
-  { n: 'Egg', h: 2, draw: (p, y0, y1, x0, x1) => {
-    p.rect(x0, y0, x1, y1, '#f7f3ea');
-    p.rect((x0 + x1) / 2 - 1, y0, (x0 + x1) / 2 + 1, y1, '#f5b82e');
-  } },
-  { n: 'Pickle', h: 1, draw: (p, y0, y1, x0, x1) => {
-    for (let x = x0 + 1; x <= x1 - 1; x += 3) p.rect(x, y0, x + 1, y1, '#7fae3a');
-  } },
+  {
+    n: 'Bacon',
+    h: 2,
+    draw: (p, y0, y1, x0, x1) => {
+      p.rect(x0 - 1, y0, x1 + 1, y1, '#c94b4b');
+      for (let x = x0; x <= x1; x += 3) p.set(x, y0 + ((x / 3) % 2 ? 0 : 1), '#f3b0a0');
+    },
+  },
+  {
+    n: 'Egg',
+    h: 2,
+    draw: (p, y0, y1, x0, x1) => {
+      p.rect(x0, y0, x1, y1, '#f7f3ea');
+      p.rect((x0 + x1) / 2 - 1, y0, (x0 + x1) / 2 + 1, y1, '#f5b82e');
+    },
+  },
+  {
+    n: 'Pickle',
+    h: 1,
+    draw: (p, y0, y1, x0, x1) => {
+      for (let x = x0 + 1; x <= x1 - 1; x += 3) p.rect(x, y0, x + 1, y1, '#7fae3a');
+    },
+  },
 ];
 
 const stack: Painter = (r, S) => {
@@ -513,7 +534,10 @@ const stack: Painter = (r, S) => {
     p.rect(S / 2 - 1.5, y - 1, S / 2 + 1, y, '#fff1a8');
     const berry = r.chance(0.6) ? r.pick(['#3a4fb8', CHERRY]) : null;
     if (berry) for (let i = 0; i < 3; i++) p.set(S / 2 + (i - 1) * 3, y - 2, berry);
-    return { name: berry ? `Berry Pancake Stack` : `${['', '', '', 'Triple', 'Quad', 'Five', 'Six'][n]} Pancakes`.trim(), pix: p };
+    return {
+      name: berry ? 'Berry Pancake Stack' : `${['', '', '', 'Triple', 'Quad', 'Five', 'Six'][n]} Pancakes`.trim(),
+      pix: p,
+    };
   }
   // burger
   const bun = r.pick(['#e0a04f', '#c98444', '#3b2a20']);
@@ -639,24 +663,12 @@ const candy: Painter = (r, S) => {
     const arms = r.int(1, 3);
     const spacing = r.range(2.5, 4);
     const dir = r.pick([-1, 1]);
-    p.paint((x, y) => Math.hypot(x - cx, y - cy) <= R, cols[0]);
-    p.paint((x, y) => {
+    // Each pixel of the disk takes the color of the spiral band it falls in.
+    const band = (x: number, y: number) => {
       const a = (Math.atan2(y - cy, x - cx) * dir) / (Math.PI * 2);
-      const d = Math.hypot(x - cx, y - cy);
-      return Math.floor((a * arms + d / spacing) * 2 + 1000) % cols.length !== 0;
-    }, null, on(cols[0]));
-    // refill bands with the other colors
-    p.paint((x, y) => {
-      const a = (Math.atan2(y - cy, x - cx) * dir) / (Math.PI * 2);
-      const d = Math.hypot(x - cx, y - cy);
-      return d <= R && Math.floor((a * arms + d / spacing) * 2 + 1000) % cols.length === 1;
-    }, cols[1]);
-    if (cols[2])
-      p.paint((x, y) => {
-        const a = (Math.atan2(y - cy, x - cx) * dir) / (Math.PI * 2);
-        const d = Math.hypot(x - cx, y - cy);
-        return d <= R && Math.floor((a * arms + d / spacing) * 2 + 1000) % cols.length === 2;
-      }, cols[2]);
+      return Math.floor((a * arms + Math.hypot(x - cx, y - cy) / spacing) * 2 + 1000) % cols.length;
+    };
+    cols.forEach((c, k) => p.paint((x, y) => Math.hypot(x - cx, y - cy) <= R && band(x, y) === k, c));
     p.rect(cx - 0.5, cy + R, cx + 0.5, S - 1, '#efe2cf');
     if (r.chance(0.4)) {
       const bow = r.pick(['#ff5b5b', '#4cb3e6', '#7ddc6a']);
@@ -821,7 +833,11 @@ const round: Painter = (r, S) => {
     if (top === 'lattice')
       p.paint((x, y) => (Math.floor(x) + ox) % gap === 0 || (Math.floor(y) + oy) % gap === 0, crust, on(f.c));
     else if (top === 'diagonal')
-      p.paint((x, y) => (Math.floor(x) + Math.floor(y) + ox) % gap === 0 || (Math.floor(x) - Math.floor(y) + 99 + oy) % gap === 0, crust, on(f.c));
+      p.paint(
+        (x, y) => (Math.floor(x) + Math.floor(y) + ox) % gap === 0 || (Math.floor(x) - Math.floor(y) + 99 + oy) % gap === 0,
+        crust,
+        on(f.c),
+      );
     else if (top === 'vents') {
       p.circle(cx, cy, R - unitRing(S) - 1, crust, on(f.c));
       const n = r.int(3, 6);
@@ -845,7 +861,14 @@ const round: Painter = (r, S) => {
   for (let i = 0; i < S * 0.6; i++) {
     const a = r.range(0, Math.PI * 2);
     const d = Math.sqrt(r.f()) * (R - 3);
-    p.rect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, cx + Math.cos(a) * d + (S > 18 ? 1 : 0), cy + Math.sin(a) * d, chip, on(dough));
+    p.rect(
+      cx + Math.cos(a) * d,
+      cy + Math.sin(a) * d,
+      cx + Math.cos(a) * d + (S > 18 ? 1 : 0),
+      cy + Math.sin(a) * d,
+      chip,
+      on(dough),
+    );
   }
   const name = dough === '#6b3b25' ? 'Double Choc Cookie' : chip === '#4a2a18' ? 'Choc Chip Cookie' : 'Sprinkle Cookie';
   return { name, pix: p };
@@ -991,7 +1014,7 @@ export const ARCHETYPES: { id: string; paint: Painter; bite: boolean }[] = [
  *  - fold tiny specks (1–2 pixels) into their nearest color,
  *  - cap the number of colors.
  */
-export function tidy(p: Pix, maxColors: number) {
+function tidy(p: Pix, maxColors: number) {
   for (;;) {
     const counts = new Map<string, number>();
     for (const c of p.c) if (c) counts.set(c, (counts.get(c) ?? 0) + 1);
@@ -1021,7 +1044,7 @@ export function tidy(p: Pix, maxColors: number) {
 const KEYS = 'abcdefghijklmnopqrstuvwxyz';
 
 /** Crop to content and convert to the Sprite text format used by hand-drawn art. */
-export function toSprite(p: Pix, name: string): Sprite {
+function toSprite(p: Pix, name: string): Sprite {
   let minX = p.w;
   let minY = p.h;
   let maxX = -1;
@@ -1057,7 +1080,7 @@ export function toSprite(p: Pix, name: string): Sprite {
   return { name, palette, rows };
 }
 
-export interface GenOptions {
+interface GenOptions {
   seed: number;
   archetype: string;
   size: number;
