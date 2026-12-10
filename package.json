@@ -11,8 +11,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "format": "biome format --write .",
-    "format:check": "biome format .",
-    "deploy": "npm run format:check && npm test && npm run build && gh-pages -d dist --nojekyll"
+    "format:check": "biome format ."
   },
   "dependencies": {
     "lucide-react": "1.89.0",
@@ -24,7 +23,6 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^6.3.0",
-    "gh-pages": "^6.2.0",
     "typescript": "^5.6.3",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"

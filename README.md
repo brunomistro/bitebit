@@ -25,7 +25,7 @@ npm run build    # static site in dist/
 
 `dist/` is a plain static site (relative paths), so you can host it anywhere: GitHub Pages, Netlify, Codeberg Pages, or `npx serve dist`.
 
-To publish to GitHub Pages: `npm run deploy` (builds and pushes `dist/` to the `gh-pages` branch).
+To publish to GitHub Pages, push a version tag: `npm version minor && git push --follow-tags`. The `Deploy` workflow checks, builds and publishes it.
 
 ## Make it an Android / iOS app
 
