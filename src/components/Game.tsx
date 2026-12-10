@@ -64,10 +64,13 @@ export function Game({ levelNumber: requested, onExit, onHome, onWin, onNext }: 
   const shakeTimer = useRef(0);
   const [closing, setClosing] = useState(false);
   const closeTimer = useRef(0);
-  useEffect(() => () => {
-    clearTimeout(closeTimer.current);
-    clearTimeout(shakeTimer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      clearTimeout(closeTimer.current);
+      clearTimeout(shakeTimer.current);
+    },
+    [],
+  );
   const boardRef = useRef<BoardHandle>(null);
   const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
   const fxRef = useRef<HTMLCanvasElement>(null);
@@ -203,7 +206,14 @@ export function Game({ levelNumber: requested, onExit, onHome, onWin, onNext }: 
         <div className="status">
           <svg className="ring" viewBox="0 0 44 44" aria-hidden="true">
             <circle cx="22" cy="22" r={RING_R} className="ring__track" />
-            <circle cx="22" cy="22" r={RING_R} className="ring__fill" strokeDasharray={RING_C} strokeDashoffset={RING_C * (1 - progress)} />
+            <circle
+              cx="22"
+              cy="22"
+              r={RING_R}
+              className="ring__fill"
+              strokeDasharray={RING_C}
+              strokeDashoffset={RING_C * (1 - progress)}
+            />
           </svg>
           <span className={`ring__num ${String(levelNumber).length >= 4 ? 'ring__num--long' : ''}`} aria-hidden="true">
             {levelNumber}

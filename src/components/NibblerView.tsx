@@ -81,8 +81,18 @@ export const NibblerView = memo(function NibblerView({ color, left, mood = 'idle
         <ellipse cx="24" cy="22" rx="8" ry="4" style={shine(0.7)} />
         {mood === 'sleepy' ? (
           <>
-            <path d="M18 30 q5 4 10 0" strokeWidth="2.5" strokeLinecap="round" style={{ fill: 'none', stroke: 'var(--nib-ink)' }} />
-            <path d="M36 30 q5 4 10 0" strokeWidth="2.5" strokeLinecap="round" style={{ fill: 'none', stroke: 'var(--nib-ink)' }} />
+            <path
+              d="M18 30 q5 4 10 0"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              style={{ fill: 'none', stroke: 'var(--nib-ink)' }}
+            />
+            <path
+              d="M36 30 q5 4 10 0"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              style={{ fill: 'none', stroke: 'var(--nib-ink)' }}
+            />
           </>
         ) : (
           <>
