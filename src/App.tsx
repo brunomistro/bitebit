@@ -3,11 +3,12 @@ import { Game, KIND_LABEL } from './components/Game';
 import { HowToPlay } from './components/HowToPlay';
 import { NibblerView } from './components/NibblerView';
 import { LevelThumb } from './components/LevelThumb';
-import { BackIcon, CheckIcon, GitHubIcon, LockIcon, SoundIcon } from './components/Icons';
+import { BackIcon, CheckIcon, GitHubIcon, LockIcon, SoundIcon, VibrateIcon } from './components/Icons';
 import { HANDMADE_LEVELS, levelInfo } from './game/levels';
 import { load, save, type Saved } from './storage';
 import { applyPalette, PALETTES } from './palettes';
 import { setSoundEnabled, sfx } from './audio';
+import { BUZZ_MS, canVibrate, setVibrateEnabled } from './haptics';
 import { devUnlocked } from './dev/fixtures';
 
 type Screen = { name: 'home' } | { name: 'levels' } | { name: 'game'; level: number } | { name: 'help' };
@@ -21,6 +22,7 @@ export default function App() {
   useEffect(() => {
     save(saved);
     setSoundEnabled(saved.sound);
+    setVibrateEnabled(saved.vibrate);
   }, [saved]);
 
   useEffect(() => applyPalette(saved.palette), [saved.palette]);
@@ -165,7 +167,23 @@ export default function App() {
             ))}
           </div>
         </fieldset>
-        {soundBtn}
+        <div className="home__settings">
+          {canVibrate && (
+            <button
+              className="chip"
+              aria-label="Vibrate when Nibblers eat"
+              aria-pressed={saved.vibrate}
+              onClick={() => {
+                // A sample buzz on switching on, so players feel it works before a level.
+                if (!saved.vibrate) navigator.vibrate(BUZZ_MS);
+                setSaved((s) => ({ ...s, vibrate: !s.vibrate }));
+              }}
+            >
+              <VibrateIcon on={saved.vibrate} />
+            </button>
+          )}
+          {soundBtn}
+        </div>
       </div>
       <div className="home__hero tile">
         <div className="home__critters" aria-hidden="true">
