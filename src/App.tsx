@@ -3,7 +3,7 @@ import { Game, KIND_LABEL } from './components/Game';
 import { HowToPlay } from './components/HowToPlay';
 import { NibblerView } from './components/NibblerView';
 import { LevelThumb } from './components/LevelThumb';
-import { BackIcon, CheckIcon, GitHubIcon, LockIcon, SoundIcon } from './components/Icons';
+import { BackIcon, CheckIcon, LockIcon, RepoIcon, SoundIcon } from './components/Icons';
 import { HANDMADE_LEVELS, levelInfo } from './game/levels';
 import { load, save, type Saved } from './storage';
 import { applyPalette, PALETTES } from './palettes';
@@ -193,7 +193,7 @@ export default function App() {
           How to play
         </button>
         <a className="home__repo" href={REPO_URL} target="_blank" rel="noreferrer">
-          <GitHubIcon />
+          <RepoIcon />
           View source on GitHub
         </a>
       </div>

@@ -12,4 +12,4 @@ export const SoundIcon = ({ on }: { on: boolean }) => {
   return <Icon {...base} strokeWidth={2.2} />;
 };
 
-export const GitHubIcon = () => <FolderGit2 size={18} strokeWidth={2.2} aria-hidden />;
+export const RepoIcon = () => <FolderGit2 size={18} strokeWidth={2.2} aria-hidden />;
