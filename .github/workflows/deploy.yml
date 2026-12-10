@@ -1,6 +1,6 @@
 name: Deploy
 
-# Push a v* tag (e.g. `npm version minor && git push --follow-tags`) to publish to GitHub Pages.
+# Push a v* tag on main (e.g. `git tag v1.2.0 && git push origin v1.2.0`) to publish to GitHub Pages.
 on:
   push:
     tags: ['v*']

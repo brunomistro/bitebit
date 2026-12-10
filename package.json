@@ -1,7 +1,7 @@
 {
   "name": "bitebit",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A free, open-source, ad-free pixel-art color-sort puzzle game built with React.",
   "license": "MIT",
   "type": "module",
