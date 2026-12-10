@@ -124,11 +124,11 @@ Issues and pull requests are welcome.
 
 ## Releasing
 
-The live site deploys from version tags. To ship what's on `main`:
+The live site deploys from version tags. `main` only takes changes through pull requests, so tag it after the PR is merged:
 
 ```bash
-npm version minor        # bumps package.json and creates a tag like v1.1.0
-git push --follow-tags   # the Deploy workflow checks, builds and publishes it
+git switch main && git pull
+git tag v1.2.0 && git push origin v1.2.0   # the Deploy workflow checks, builds and publishes it
 ```
 
 `dist/` is a plain static site with relative paths, so you can also host it anywhere else: Netlify, Codeberg Pages, or `npx serve dist`.
