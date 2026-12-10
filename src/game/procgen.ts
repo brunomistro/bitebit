@@ -29,7 +29,7 @@ function rgbToHex([r, g, b]: RGB): string {
 }
 
 /** Mix toward black (amt < 0) or white (amt > 0). */
-export function shade(hex: string, amt: number): string {
+function shade(hex: string, amt: number): string {
   const c = hexToRgb(hex);
   const t = amt < 0 ? 0 : 255;
   const k = Math.abs(amt);
@@ -63,7 +63,7 @@ const on =
   (c) =>
     cols.includes(c);
 
-export class Pix {
+class Pix {
   c: Cell[];
   constructor(
     public w: number,
@@ -310,7 +310,7 @@ const donut: Painter = (r, S) => {
       p.line(x0, S * 0.15, x0 + S * 0.25, S * 0.85, col, on(g.c));
     }
   }
-  return { name: `${g.n} ${decor === 'Glazed' ? 'Glazed' : decor} Donut`, pix: p };
+  return { name: `${g.n} ${decor} Donut`, pix: p };
 };
 
 const SPONGES = [
@@ -535,7 +535,7 @@ const stack: Painter = (r, S) => {
     const berry = r.chance(0.6) ? r.pick(['#3a4fb8', CHERRY]) : null;
     if (berry) for (let i = 0; i < 3; i++) p.set(S / 2 + (i - 1) * 3, y - 2, berry);
     return {
-      name: berry ? `Berry Pancake Stack` : `${['', '', '', 'Triple', 'Quad', 'Five', 'Six'][n]} Pancakes`.trim(),
+      name: berry ? 'Berry Pancake Stack' : `${['', '', '', 'Triple', 'Quad', 'Five', 'Six'][n]} Pancakes`.trim(),
       pix: p,
     };
   }
@@ -663,28 +663,12 @@ const candy: Painter = (r, S) => {
     const arms = r.int(1, 3);
     const spacing = r.range(2.5, 4);
     const dir = r.pick([-1, 1]);
-    p.paint((x, y) => Math.hypot(x - cx, y - cy) <= R, cols[0]);
-    p.paint(
-      (x, y) => {
-        const a = (Math.atan2(y - cy, x - cx) * dir) / (Math.PI * 2);
-        const d = Math.hypot(x - cx, y - cy);
-        return Math.floor((a * arms + d / spacing) * 2 + 1000) % cols.length !== 0;
-      },
-      null,
-      on(cols[0]),
-    );
-    // refill bands with the other colors
-    p.paint((x, y) => {
+    // Each pixel of the disk takes the color of the spiral band it falls in.
+    const band = (x: number, y: number) => {
       const a = (Math.atan2(y - cy, x - cx) * dir) / (Math.PI * 2);
-      const d = Math.hypot(x - cx, y - cy);
-      return d <= R && Math.floor((a * arms + d / spacing) * 2 + 1000) % cols.length === 1;
-    }, cols[1]);
-    if (cols[2])
-      p.paint((x, y) => {
-        const a = (Math.atan2(y - cy, x - cx) * dir) / (Math.PI * 2);
-        const d = Math.hypot(x - cx, y - cy);
-        return d <= R && Math.floor((a * arms + d / spacing) * 2 + 1000) % cols.length === 2;
-      }, cols[2]);
+      return Math.floor((a * arms + Math.hypot(x - cx, y - cy) / spacing) * 2 + 1000) % cols.length;
+    };
+    cols.forEach((c, k) => p.paint((x, y) => Math.hypot(x - cx, y - cy) <= R && band(x, y) === k, c));
     p.rect(cx - 0.5, cy + R, cx + 0.5, S - 1, '#efe2cf');
     if (r.chance(0.4)) {
       const bow = r.pick(['#ff5b5b', '#4cb3e6', '#7ddc6a']);
@@ -1030,7 +1014,7 @@ export const ARCHETYPES: { id: string; paint: Painter; bite: boolean }[] = [
  *  - fold tiny specks (1–2 pixels) into their nearest color,
  *  - cap the number of colors.
  */
-export function tidy(p: Pix, maxColors: number) {
+function tidy(p: Pix, maxColors: number) {
   for (;;) {
     const counts = new Map<string, number>();
     for (const c of p.c) if (c) counts.set(c, (counts.get(c) ?? 0) + 1);
@@ -1060,7 +1044,7 @@ export function tidy(p: Pix, maxColors: number) {
 const KEYS = 'abcdefghijklmnopqrstuvwxyz';
 
 /** Crop to content and convert to the Sprite text format used by hand-drawn art. */
-export function toSprite(p: Pix, name: string): Sprite {
+function toSprite(p: Pix, name: string): Sprite {
   let minX = p.w;
   let minY = p.h;
   let maxX = -1;
@@ -1096,7 +1080,7 @@ export function toSprite(p: Pix, name: string): Sprite {
   return { name, palette, rows };
 }
 
-export interface GenOptions {
+interface GenOptions {
   seed: number;
   archetype: string;
   size: number;
