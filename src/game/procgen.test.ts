@@ -1,7 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
-import { EMPTY, dispatch, newGame, step, type GameState } from './engine';
+import { EMPTY } from './engine';
 import { ARCHETYPES, MIN_COLOR_DISTANCE, colorDistance, generateFood } from './procgen';
-import { DIFFICULTY_TIERS, HANDMADE_LEVELS, archetypeFor, buildLevel, levelConfig, tierFor } from './levels';
+import {
+  DIFFICULTY_TIERS,
+  HANDMADE_LEVELS,
+  SPECIALS,
+  archetypeFor,
+  buildLevel,
+  levelConfig,
+  playSolution,
+  specialOf,
+  tierFor,
+} from './levels';
 
 const FIRST = HANDMADE_LEVELS + 1;
 
@@ -87,25 +97,71 @@ describe('procedural levels', () => {
     expect(performance.now() - t0).toBeLessThan(1000);
   });
 
-  const runToRest = (s: GameState) => {
-    for (let i = 0; i < 20000 && s.status === 'playing' && s.slots.some(Boolean); i++) s = step(s);
-    return s;
-  };
-
   for (let n = FIRST; n < FIRST + 40; n++) {
     it(`level ${n} is solvable`, () => {
       const level = buildLevel(levelConfig(n));
       const total = level.board.cells.filter((c) => c !== EMPTY).length;
       expect(level.solution.reduce((a, x) => a + x.appetite, 0)).toBe(total);
-      let s = newGame(level.board, level.columns, 1);
-      for (const nib of level.solution) {
-        const col = s.columns.findIndex((c) => c[0]?.id === nib.id);
-        expect(col).toBeGreaterThanOrEqual(0);
-        s = runToRest(dispatch(s, col));
-      }
-      expect(s.status).toBe('won');
+      expect(playSolution(level.board, level.columns, level.solution).status).toBe('won');
     });
   }
+});
+
+describe('special Nibblers', () => {
+  const levels = Array.from({ length: 300 }, (_, i) => buildLevel(levelConfig(FIRST + i)));
+
+  it('levels with special Nibblers stay solvable, far into the game', () => {
+    const seen = new Set<string>();
+    for (const l of levels) {
+      const kinds = l.columns.flat().flatMap((n) => specialOf(n) ?? []);
+      if (kinds.length === 0) continue;
+      kinds.forEach((k) => seen.add(k));
+      expect(playSolution(l.board, l.columns, l.solution).status, `level ${l.config.number}`).toBe('won');
+    }
+    expect([...seen].sort()).toEqual(SPECIALS.map((s) => s.id).sort());
+  });
+
+  it('each special first shows up alone, on its own level, and never on a Snack or Mystery level', () => {
+    for (const s of SPECIALS) expect(levelConfig(s.from).specials, `level ${s.from}`).toEqual({ [s.id]: 1 });
+    for (let n = 1; n < 600; n++) {
+      const c = levelConfig(n);
+      for (const s of SPECIALS) if (n < s.from) expect(c.specials[s.id], `level ${n}`).toBeUndefined();
+      if (c.kind === 'snack' || c.kind === 'mystery') expect(c.specials, `level ${n}`).toEqual({});
+    }
+  });
+
+  it('linked halves sit in different queues; swap pairs and crates are neighbors in one', () => {
+    for (const l of levels) {
+      const where = new Map<string, [number, number][]>();
+      l.columns.forEach((col, c) =>
+        col.forEach((n, p) => {
+          const k = specialOf(n);
+          const id = k === 'link' ? n.link : k === 'swap' ? n.swap : k === 'crate' ? n.crate : undefined;
+          if (id !== undefined) where.set(`${k}${id}`, [...(where.get(`${k}${id}`) ?? []), [c, p]]);
+        }),
+      );
+      for (const [key, at] of where) {
+        const cols = new Set(at.map(([c]) => c));
+        const msg = `level ${l.config.number} ${key}`;
+        if (key.startsWith('link')) expect([at.length, cols.size], msg).toEqual([2, 2]);
+        else {
+          expect(cols.size, msg).toBe(1);
+          at.forEach(([, p], k) => expect(p, msg).toBe(at[0][1] + k));
+          if (key.startsWith('swap')) expect(at.length, msg).toBe(2);
+        }
+      }
+    }
+  });
+
+  it('a lock has its keys on food pixels of the picture', () => {
+    for (const l of levels) {
+      const locks = l.columns.flat().filter((n) => n.lock !== undefined);
+      expect(locks.length).toBeLessThanOrEqual(1);
+      if (locks.length === 0) continue;
+      expect(l.board.keys?.length).toBe(locks[0].lock);
+      for (const k of l.board.keys ?? []) expect(l.board.cells[k]).not.toBe(EMPTY);
+    }
+  });
 });
 
 describe('slots and Nibbler columns', () => {

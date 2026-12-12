@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { SPRITES } from '../game/art';
+import { SPECIALS } from '../game/levels';
 import { NibblerView } from './NibblerView';
+import { SPECIAL_INFO } from './Specials';
 import { SpriteThumb } from './SpriteThumb';
 
 const RED = '#e5484d';
@@ -178,6 +180,22 @@ export function HowToPlay({ repoUrl, onPlay }: { repoUrl: string; onPlay(): void
         <strong>Snack</strong> levels (a breather), <strong>Feast</strong> levels (big and tough) and <strong>Mystery</strong>{' '}
         levels, where only the front Nibbler of each column shows.
       </p>
+
+      <section className="hp-specials" aria-labelledby="hp-specials-title">
+        <h2 id="hp-specials-title">Special Nibblers</h2>
+        <ul>
+          {SPECIALS.map(({ id, from }) => (
+            <li key={id}>
+              <span className={`special special--${id}`}>{SPECIAL_INFO[id].icon}</span>
+              <p>
+                <strong>{SPECIAL_INFO[id].name}</strong> · from level {from}
+                <br />
+                {SPECIAL_INFO[id].rule}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <button className="btn btn--primary btn--big" onClick={onPlay}>
         Got it, let's play!
