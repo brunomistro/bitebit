@@ -37,6 +37,7 @@ const FIXTURES: Record<Exclude<DevData, 'demo'>, { config: LevelConfig; unlocked
       kind: 'mystery', // the longest tag, and hidden Nibblers behind every head
       difficulty: 1,
       tier: 3,
+      specials: { ice: 3, link: 3, crate: 2, swap: 3, lock: 2 }, // every special, at the most a level gets
     },
     unlocked: 1000,
   },
@@ -54,6 +55,7 @@ const FIXTURES: Record<Exclude<DevData, 'demo'>, { config: LevelConfig; unlocked
       kind: 'classic',
       difficulty: 0,
       tier: 0,
+      specials: {},
     },
     unlocked: 2,
   },

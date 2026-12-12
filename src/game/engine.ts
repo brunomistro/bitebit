@@ -10,8 +10,18 @@
  * - The player taps a column to send its top Nibbler into a free waiting slot.
  * - Each tick, every Nibbler in a slot eats one exposed cell of its own color.
  *   When it has eaten `appetite` cells it is full and leaves its slot.
- * - Win: the board is empty. Lose: every slot is occupied and none of the
- *   waiting Nibblers can reach food of its color (a jam).
+ * - Win: the board is empty. Lose (a jam): no Nibbler in a slot can reach food
+ *   of its color, and no queue can send one.
+ * - Special Nibblers (levels.ts picks the levels). A tap is one successful send.
+ *   linked  two Nibblers in different queues share a `link`. One tap sends
+ *           both, so both must be on top and two slots must be free.
+ *   frozen  a Nibbler with `ice` thaws once that many taps have been made.
+ *   swap    two neighbors in a queue share a `swap` and trade places on every
+ *           tap, until one of them leaves.
+ *   crate   neighbors in a queue sharing a `crate` hide in one crate that lets
+ *           them out one at a time. Only the screen treats them differently.
+ *   locked  a Nibbler with `lock` can't be sent until that many keys on the
+ *           picture are free. A key is free once its pixel has been eaten.
  * - There are no boosters: slot and column counts come from the level's
  *   difficulty tier (see levels.ts).
  */
@@ -23,6 +33,16 @@ export interface Nibbler {
   color: number;
   appetite: number;
   eaten: number;
+  /** Linked pair id, shared with a Nibbler in another queue. */
+  link?: number;
+  /** Frozen until this many taps have been made. */
+  ice?: number;
+  /** Swap pair id, shared with a neighbor in the same queue. */
+  swap?: number;
+  /** Crate id, shared with the neighbors in the same crate. */
+  crate?: number;
+  /** Keys that must be free before this Nibbler can be sent. */
+  lock?: number;
 }
 
 export interface Board {
@@ -31,6 +51,8 @@ export interface Board {
   cells: number[];
   /** Static "peel order" priority: cells closer to the outside get eaten first. */
   depth: number[];
+  /** Cells with a key on them (levels with a lock). */
+  keys?: number[];
 }
 
 export type Status = 'playing' | 'won' | 'lost';
@@ -46,6 +68,8 @@ export interface GameState {
   /** Nibblers that finished during the last tick (slot indexes). */
   lastFull: number[];
   tick: number;
+  /** Successful sends so far (a linked pair is one). Thaws frozen Nibblers. */
+  taps: number;
 }
 
 function onEdge(i: number, w: number, h: number): boolean {
@@ -138,21 +162,46 @@ export function newGame(board: Board, columns: Nibbler[][], slots: number): Game
     lastBites: [],
     lastFull: [],
     tick: 0,
+    taps: 0,
   };
 }
 
-/** Send the top Nibbler of a column to the first free slot. Returns same state if not possible. */
+/** Keys already free: their pixel has been eaten. */
+export const keysFree = (b: Board): number => (b.keys ?? []).filter((i) => b.cells[i] === EMPTY).length;
+
+/** True while a Nibbler is frozen or locked. */
+export const isHeld = (s: GameState, n: Nibbler): boolean =>
+  (n.ice !== undefined && s.taps < n.ice) || (n.lock !== undefined && keysFree(s.board) < n.lock);
+
+/** Every swap pair still together in a queue trades places. */
+function swapPairs(col: Nibbler[]): Nibbler[] {
+  const c = col.slice();
+  for (let k = 0; k + 1 < c.length; k++) {
+    if (c[k].swap !== undefined && c[k].swap === c[k + 1].swap) {
+      [c[k], c[k + 1]] = [c[k + 1], c[k]];
+      k++;
+    }
+  }
+  return c;
+}
+
+/** Send the top Nibbler of a column (and its linked partner) to free slots. Returns the same state if it can't go. */
 export function dispatch(s: GameState, column: number): GameState {
   if (s.status !== 'playing') return s;
-  const col = s.columns[column];
-  if (!col || col.length === 0) return s;
-  const free = s.slots.indexOf(null);
-  if (free === -1) return s;
-  const columns = s.columns.slice();
-  columns[column] = col.slice(1);
+  const top = s.columns[column]?.[0];
+  if (!top || isHeld(s, top)) return s;
+  const out = [column];
+  if (top.link !== undefined) {
+    const mate = s.columns.findIndex((c, i) => i !== column && c[0]?.link === top.link);
+    if (mate === -1 || isHeld(s, s.columns[mate][0])) return s;
+    out.push(mate);
+  }
+  const free = s.slots.flatMap((n, k) => (n === null ? [k] : []));
+  if (free.length < out.length) return s;
   const slots = s.slots.slice();
-  slots[free] = { ...col[0] };
-  return { ...s, columns, slots };
+  out.forEach((c, i) => (slots[free[i]] = { ...s.columns[c][0] }));
+  const columns = s.columns.map((c, i) => swapPairs(out.includes(i) ? c.slice(1) : c));
+  return { ...s, columns, slots, taps: s.taps + 1 };
 }
 
 export function canDispatch(s: GameState, column: number): boolean {
@@ -191,9 +240,14 @@ export function step(s: GameState): GameState {
     }
   }
 
+  const next: GameState = { ...s, board, slots, lastBites, lastFull, tick: s.tick + 1 };
   let status: Status = 'playing';
   if (cells.every((c) => c === EMPTY)) status = 'won';
-  else if (lastBites.length === 0 && slots.every((n) => n !== null)) status = 'lost';
-
-  return { ...s, board, slots, status, lastBites, lastFull, tick: s.tick + 1 };
+  else {
+    // Jammed: nobody in a slot can eat, and no queue can send anyone who could help.
+    const colors = new Set(exposedCells(board).map((i) => cells[i]));
+    const canEat = slots.some((n) => n !== null && colors.has(n.color));
+    if (!canEat && !next.columns.some((_, c) => canDispatch(next, c))) status = 'lost';
+  }
+  return { ...next, status };
 }
