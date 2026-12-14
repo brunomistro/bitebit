@@ -65,6 +65,7 @@ export const BoardCanvas = forwardRef<BoardHandle, Props>(function BoardCanvas({
         }
         ctx.clearRect(0, 0, c.width, c.height);
         const now = performance.now();
+        const keys = new Set(b.keys);
         for (let i = 0; i < b.cells.length; i++) {
           const x = (i % b.w) * CELL;
           const y = Math.floor(i / b.w) * CELL;
@@ -83,6 +84,7 @@ export const BoardCanvas = forwardRef<BoardHandle, Props>(function BoardCanvas({
             continue;
           }
           drawBead(ctx, x, y, pal[v], 1);
+          if (keys.has(i)) drawKey(ctx, x, y);
         }
       }
       // Keep drawing only while an eaten pixel is still fading out; otherwise sleep until the board changes.
@@ -125,4 +127,23 @@ function drawBead(ctx: CanvasRenderingContext2D, x: number, y: number, color: st
   ctx.fillStyle = 'rgba(0,0,0,0.18)';
   ctx.fillRect(x + pad, y + pad + s * 0.82, s, s * 0.18);
   ctx.globalAlpha = 1;
+}
+
+/** A gold key on a pixel that opens a lock once eaten. Outlined, so it reads on any food color. */
+function drawKey(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  ctx.beginPath();
+  ctx.arc(x + 8, y + 11.5, 4, 0, Math.PI * 2); // bow
+  ctx.moveTo(x + 12, y + 11.5);
+  ctx.lineTo(x + 20, y + 11.5); // shaft
+  ctx.moveTo(x + 16, y + 11.5);
+  ctx.lineTo(x + 16, y + 15.5); // teeth
+  ctx.moveTo(x + 20, y + 11.5);
+  ctx.lineTo(x + 20, y + 16.5);
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = '#2b1d3a'; // the badges' dark ink
+  ctx.stroke();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#ffd24a';
+  ctx.stroke();
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY, dispatch, exposedCells, makeBoard, newGame, step, type GameState } from './engine';
+import { EMPTY, dispatch, exposedCells, keysFree, makeBoard, newGame, step, type GameState, type Nibbler } from './engine';
 import { SPRITES } from './art';
-import { buildLevel, levelConfig } from './levels';
+import { buildLevel, levelConfig, playSolution } from './levels';
 
 function runToRest(s: GameState, max = 10000): GameState {
   for (let i = 0; i < max && s.status === 'playing' && s.slots.some(Boolean); i++) s = step(s);
@@ -44,6 +44,60 @@ describe('engine', () => {
   });
 });
 
+describe('special Nibblers', () => {
+  const nib = (id: number, extra: Partial<Nibbler> = {}): Nibbler => ({ id, color: 0, appetite: 1, eaten: 0, ...extra });
+  const board = () => makeBoard(4, 1, [0, 0, 0, 0]);
+
+  it('a linked pair leaves in one tap, with both on top and two free slots', () => {
+    const cols = [[nib(1, { link: 1 })], [nib(2, { link: 1 })], [nib(3)]];
+    const s = dispatch(newGame(board(), cols, 2), 1); // tapping either half sends both
+    expect(s.slots.map((x) => x?.id)).toEqual([2, 1]);
+    expect(s.columns.map((c) => c.length)).toEqual([0, 0, 1]);
+    expect(s.taps).toBe(1);
+    const tight = dispatch(newGame(board(), cols, 2), 2); // one free slot left
+    expect(dispatch(tight, 0)).toBe(tight);
+    const buried = newGame(board(), [[nib(1, { link: 1 })], [nib(3), nib(2, { link: 1 })]], 2);
+    expect(dispatch(buried, 0)).toBe(buried);
+  });
+
+  it('a frozen Nibbler thaws once enough taps have been made', () => {
+    let s = newGame(board(), [[nib(1), nib(2)], [nib(3, { ice: 2 })]], 3);
+    expect(dispatch(s, 1)).toBe(s);
+    s = dispatch(s, 0);
+    expect(dispatch(s, 1)).toBe(s);
+    s = dispatch(s, 0);
+    expect(dispatch(s, 1)).not.toBe(s);
+  });
+
+  it('a swap pair trades places on every tap, until one of them leaves', () => {
+    let s = newGame(board(), [[nib(1)], [nib(2), nib(3, { swap: 3 }), nib(4, { swap: 3 })]], 4);
+    const queue = () => s.columns[1].map((n) => n.id);
+    s = dispatch(s, 0); // a tap anywhere
+    expect(queue()).toEqual([2, 4, 3]);
+    s = dispatch(s, 1); // 2 leaves, the pair moves up and swaps again
+    expect(queue()).toEqual([3, 4]);
+    s = dispatch(s, 1); // 3 leaves: 4 is alone and stays put
+    expect(queue()).toEqual([4]);
+  });
+
+  it('a locked Nibbler waits until its keys are eaten free', () => {
+    const b = { ...makeBoard(3, 1, [0, 0, 1]), keys: [1] };
+    let s = newGame(b, [[nib(1, { appetite: 2 })], [nib(2, { color: 1, lock: 1 })]], 2);
+    expect(dispatch(s, 1)).toBe(s);
+    s = step(dispatch(s, 0)); // eats cell 0
+    expect(keysFree(s.board)).toBe(0);
+    expect(dispatch(s, 1)).toBe(s);
+    s = step(s); // eats cell 1, the key's pixel
+    expect(keysFree(s.board)).toBe(1);
+    expect(dispatch(s, 1)).not.toBe(s);
+  });
+
+  it('is a jam when nobody can eat and every queue is held', () => {
+    const s = dispatch(newGame(makeBoard(2, 1, [0, 1]), [[nib(1)], [nib(2, { color: 1, ice: 5 })]], 2), 0);
+    expect(step(s).status).toBe('lost'); // the only 0 is eaten; the frozen one needs taps that can't happen
+  });
+});
+
 describe('levels', () => {
   it('every sprite has rectangular rows using its palette', () => {
     for (const sp of SPRITES) {
@@ -54,21 +108,12 @@ describe('levels', () => {
   });
 
   for (let n = 1; n <= SPRITES.length * 2; n++) {
-    it(`level ${n} is solvable by following its solution order with one slot`, () => {
+    it(`level ${n} is solvable by following its solution order`, () => {
       const level = buildLevel(levelConfig(n));
       const total = level.board.cells.filter((c) => c !== EMPTY).length;
       const appetite = level.solution.reduce((a, x) => a + x.appetite, 0);
       expect(appetite).toBe(total);
-
-      // Play through the columns in solution order, one Nibbler at a time.
-      let s = newGame(level.board, level.columns, 1);
-      for (const nib of level.solution) {
-        const col = s.columns.findIndex((c) => c[0]?.id === nib.id);
-        expect(col, `nibbler ${nib.id} should be on top of a column`).toBeGreaterThanOrEqual(0);
-        s = runToRest(dispatch(s, col));
-        expect(s.status).not.toBe('lost');
-      }
-      expect(s.status).toBe('won');
+      expect(playSolution(level.board, level.columns, level.solution).status).toBe('won');
     });
   }
 });

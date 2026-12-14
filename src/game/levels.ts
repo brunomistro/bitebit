@@ -1,9 +1,39 @@
 import { SPRITES, type Sprite } from './art';
-import { EMPTY, exposedCells, makeBoard, step, newGame, type Board, type Nibbler } from './engine';
+import { EMPTY, dispatch, exposedCells, makeBoard, step, newGame, type Board, type GameState, type Nibbler } from './engine';
 import { ARCHETYPES, generateFood } from './procgen';
 import { Rand } from './rng';
 
 export type LevelKind = 'classic' | 'snack' | 'feast' | 'mystery';
+
+/** Special Nibblers (rules in engine.ts). */
+export type Special = 'ice' | 'link' | 'crate' | 'swap' | 'lock';
+
+/**
+ * When each special first shows up (always alone, on a regular level, so the
+ * player meets one new rule at a time) and the most a level gets of it. For
+ * `lock` the number is the keys on the level's one lock.
+ */
+export const SPECIALS: readonly { id: Special; from: number; max: number }[] = [
+  { id: 'ice', from: 16, max: 3 },
+  { id: 'link', from: 21, max: 3 },
+  { id: 'crate', from: 27, max: 2 },
+  { id: 'swap', from: 31, max: 3 },
+  { id: 'lock', from: 36, max: 2 },
+];
+
+/** Which special a Nibbler is (each one is at most one). */
+export const specialOf = (n: Nibbler): Special | undefined =>
+  n.ice !== undefined
+    ? 'ice'
+    : n.link !== undefined
+      ? 'link'
+      : n.crate !== undefined
+        ? 'crate'
+        : n.swap !== undefined
+          ? 'swap'
+          : n.lock !== undefined
+            ? 'lock'
+            : undefined;
 
 export interface LevelConfig {
   number: number;
@@ -21,6 +51,8 @@ export interface LevelConfig {
   difficulty: number;
   /** Index into DIFFICULTY_TIERS. */
   tier: number;
+  /** How many of each special Nibbler to place (see SPECIALS). */
+  specials: Partial<Record<Special, number>>;
 }
 
 export interface Level {
@@ -28,7 +60,7 @@ export interface Level {
   board: Board;
   palette: string[];
   columns: Nibbler[][];
-  /** A dispatch order that is guaranteed to clear the board with a single slot. */
+  /** A dispatch order that is guaranteed to clear the board (see playSolution). */
   solution: Nibbler[];
 }
 
@@ -124,6 +156,7 @@ function handmadeInfo(n: number): LevelInfo {
     seed: 1337 + n * 7919,
     archetype: 'handmade',
     kind: 'classic',
+    specials: {},
     size: Math.max(rows.length, rows[0].length),
     maxColors: Object.keys(SPRITES[n - 1].palette).length,
   };
@@ -139,6 +172,7 @@ function handmadeInfo(n: number): LevelInfo {
  *   levels ending in 5 → Snack   (a breather: always Easy, 5 + 5)
  *   levels ending in 0 → Feast   (bigger picture, one tier tougher)
  *   otherwise ~25%, from level 18 → Mystery (hidden Nibblers, one tier easier)
+ * Special Nibblers make regular and Feast levels harder (see specialsFor).
  */
 function proceduralInfo(n: number): LevelInfo {
   const k = n - HANDMADE_LEVELS; // 1, 2, 3, ...
@@ -173,9 +207,27 @@ function proceduralInfo(n: number): LevelInfo {
     seed: 1337 + n * 7919,
     archetype: archetypeFor(k - 1),
     kind,
+    specials: specialsFor(n, kind, ramp),
     size,
     maxColors,
   };
+}
+
+/**
+ * Special Nibblers, on regular and Feast levels only: Snacks stay a breather
+ * and Mystery levels already hide their Nibblers. The level that introduces a
+ * special has just one of it. After that, 70% of levels get some: one kind at
+ * first, up to three (and more of each) as the ramp climbs.
+ */
+function specialsFor(n: number, kind: LevelKind, ramp: number): LevelConfig['specials'] {
+  const open = SPECIALS.filter((s) => n >= s.from);
+  if (open.length === 0 || kind === 'snack' || kind === 'mystery') return {};
+  const newest = open[open.length - 1];
+  if (n === newest.from) return { [newest.id]: 1 };
+  const r = new Rand(0x1ce + n * 7919); // its own stream, so pictures and tiers stay put
+  if (!r.chance(0.7)) return {};
+  const kinds = r.sample(open, Math.min(open.length, 1 + Math.floor(ramp * 2.99)));
+  return Object.fromEntries(kinds.map((s) => [s.id, r.int(1, Math.max(1, Math.round(ramp * s.max)))]));
 }
 
 // ---------------------------------------------------------------------------
@@ -239,6 +291,12 @@ export function spriteToBoard(sprite: Sprite, scale: number): { board: Board; pa
   return { board: makeBoard(w, h, cells), palette };
 }
 
+/** A frozen Nibbler thaws after this many taps (never more than the solution makes before it). */
+const ICE_MIN = 3;
+const ICE_MAX = 8;
+/** A locked Nibbler has at least this many taps before it, so its keys sit some way into the picture. */
+const LOCK_MIN = 4;
+
 /**
  * Build the Nibblers by simulating play with a single slot: repeatedly pick a
  * color that has exposed food and let a Nibbler eat up to a random appetite.
@@ -284,9 +342,47 @@ export function buildLevel(cfg: LevelConfig): Level {
   }
   solution.forEach((nib, i) => (nib.id = i + 1));
 
+  // Special Nibblers. Each is placed against the solution order, so the level stays solvable.
+  // `taken` holds solution indexes: one special per Nibbler.
+  const want = cfg.specials;
+  const sp = new Rand(cfg.seed ^ 0x5bec1a1);
+  const taken = new Set<number>();
+  const free = (i: number) => i < solution.length && !taken.has(i);
+
+  // Linked: two Nibblers in a row of the solution, so both are on top together and leave in one tap.
+  for (let p = 0; p < (want.link ?? 0) && cfg.columns > 1 && cfg.slots > 1; p++) {
+    const open = solution.flatMap((_, i) => (free(i) && free(i + 1) ? [i] : []));
+    if (open.length === 0) break;
+    const i = sp.pick(open);
+    taken.add(i).add(i + 1);
+    solution[i].link = solution[i + 1].link = solution[i].id;
+  }
+  // Taps made before each Nibbler of the solution leaves (a linked pair leaves in one).
+  const tapsBefore: number[] = [];
+  solution.forEach((n, i) => {
+    const sameTap = n.link !== undefined && n.link === solution[i - 1]?.link;
+    tapsBefore.push(i === 0 ? 0 : tapsBefore[i - 1] + (sameTap ? 0 : 1));
+  });
+  // Frozen: thaws after no more taps than the solution makes before it.
+  for (let q = 0; q < (want.ice ?? 0); q++) {
+    const open = solution.flatMap((_, i) => (free(i) && tapsBefore[i] >= ICE_MIN ? [i] : []));
+    if (open.length === 0) break;
+    const i = sp.pick(open);
+    taken.add(i);
+    solution[i].ice = Math.min(tapsBefore[i], sp.int(ICE_MIN, ICE_MAX));
+  }
+  // Locked: picked now, keyed at the end once the solution has been played.
+  const lockOpen = want.lock ? solution.flatMap((_, i) => (free(i) && tapsBefore[i] >= LOCK_MIN ? [i] : [])) : [];
+  const locked = lockOpen.length ? sp.pick(lockOpen) : -1;
+  if (locked >= 0) taken.add(locked);
+
   // Deal the solution order into columns, keeping order within each column.
+  // The two halves of a link never share a column.
   const columns: Nibbler[][] = Array.from({ length: cfg.columns }, () => []);
-  for (const n of solution) rand.pick(columns).push(n);
+  for (const n of solution) {
+    const mate = n.link === undefined ? undefined : columns.find((c) => c.some((m) => m.link === n.link));
+    rand.pick(mate ? columns.filter((c) => c !== mate) : columns).push(n);
+  }
   // Never leave a column empty when there is enough to go around.
   for (let c = 0; c < columns.length; c++) {
     if (columns[c].length === 0) {
@@ -294,5 +390,75 @@ export function buildLevel(cfg: LevelConfig): Level {
       if (donor.length > 1) columns[c].push(donor.pop()!);
     }
   }
-  return { config: cfg, board, palette, columns: columns.filter((c) => c.length > 0), solution };
+
+  // Crates and swap pairs are neighbors in a queue, behind its first Nibbler.
+  const runs = (len: number) =>
+    columns.flatMap((col, c) =>
+      col.flatMap((_, p) =>
+        p >= 1 && p + len <= col.length && col.slice(p, p + len).every((m) => free(m.id - 1)) ? [[c, p]] : [],
+      ),
+    );
+  for (let q = 0; q < (want.crate ?? 0); q++) {
+    const len = sp.int(2, 4);
+    const open = runs(len);
+    if (open.length === 0) continue;
+    const [c, p] = sp.pick(open);
+    for (const m of columns[c].slice(p, p + len)) {
+      m.crate = columns[c][p].id;
+      taken.add(m.id - 1);
+    }
+  }
+  for (let q = 0; q < (want.swap ?? 0); q++) {
+    const open = runs(2);
+    if (open.length === 0) break;
+    const [c, p] = sp.pick(open);
+    const [a, b] = columns[c].slice(p, p + 2); // `a` leaves first
+    a.swap = b.swap = a.id;
+    taken.add(a.id - 1).add(b.id - 1);
+    // They trade places on every tap: start them the way round that has `a` on top at its turn.
+    if (tapsBefore[a.id - 1] % 2) [columns[c][p], columns[c][p + 1]] = [b, a];
+  }
+
+  // Keys go on pixels the solution eats before the locked Nibbler's turn, from the second
+  // half of that stretch, so freeing them takes some digging.
+  let keyed = board;
+  if (locked >= 0) {
+    const due = tapsBefore[locked];
+    const cells: number[] = [];
+    playSolution(board, columns, solution, 2, (cell, taps) => {
+      if (taps <= due && taps * 2 >= due) cells.push(cell);
+    });
+    const keys = sp.sample(cells, Math.min(want.lock ?? 0, cells.length));
+    if (keys.length > 0) {
+      solution[locked].lock = keys.length;
+      keyed = { ...board, keys };
+    }
+  }
+  return { config: cfg, board: keyed, palette, columns: columns.filter((c) => c.length > 0), solution };
+}
+
+/**
+ * Play a level in its solution order: one tap at a time (a linked pair goes in
+ * one), and everyone eats until the slots are empty before the next tap.
+ * `onBite` sees each eaten cell with the taps made so far.
+ */
+export function playSolution(
+  board: Board,
+  columns: Nibbler[][],
+  solution: Nibbler[],
+  slots = 2,
+  onBite?: (cell: number, taps: number) => void,
+): GameState {
+  let s = newGame(board, columns, slots);
+  for (const nib of solution) {
+    const col = s.columns.findIndex((c) => c[0]?.id === nib.id);
+    if (col === -1) continue; // left with its linked partner (or the order broke, and the game won't be won)
+    s = dispatch(s, col);
+    while (s.status === 'playing' && s.slots.some(Boolean)) {
+      s = step(s);
+      if (s.lastBites.length === 0) break;
+      for (const [cell] of s.lastBites) onBite?.(cell, s.taps);
+    }
+  }
+  return s;
 }

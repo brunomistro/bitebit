@@ -569,6 +569,13 @@ a { color: inherit; }
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
   }
 }
+.hp-specials { padding: 14px 16px 16px; border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.hp-specials h2 { margin: 0 0 10px; font-size: 1.1rem; }
+.hp-specials ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.hp-specials li { display: flex; gap: 12px; align-items: center; }
+.hp-specials .special { position: static; flex: none; padding: 6px; font-size: 1rem; box-shadow: none; }
+.hp-specials p { margin: 0; color: var(--muted); line-height: 1.35; text-wrap: pretty; }
+.hp-specials strong { color: var(--ink); }
 .hp-about { text-align: center; color: var(--muted); line-height: 1.5; padding-top: 8px; }
 .hp-about h2 { color: var(--ink); font-size: 1.1rem; margin: 0 0 4px; }
 .hp-about p { margin: 0 0 4px; }
@@ -694,6 +701,58 @@ a { color: inherit; }
 }
 .queue__more { height: 1.2em; line-height: 1.2; font-size: 0.72rem; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; }
 .queue__empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.82rem; font-weight: 700; color: var(--muted); }
+
+/* ---------- game: special Nibblers ----------
+   Badges use fixed category colors with dark ink, like the level tags: they read the same on every palette. */
+.special {
+  position: absolute;
+  left: -4%;
+  bottom: 2%;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 1px 3px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: calc(var(--s) * 0.22);
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  color: #2b1d3a;
+  background: var(--special);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.special .icon { width: 1.1em; height: 1.1em; }
+.special--ice { --special: #a8ddff; }
+.special--lock { --special: #ffd24a; }
+.special--link { --special: #c7b3ff; }
+.special--swap { --special: #ffb37a; }
+.special--crate { --special: #e0a96d; }
+/* Frozen: an ice cube over the Nibbler until enough sends have been made. */
+.queue__item--frozen::after {
+  content: '';
+  position: absolute;
+  inset: 6% 2% 0;
+  border-radius: 26%;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.6), rgba(168, 221, 255, 0.4) 45%, rgba(110, 180, 235, 0.5));
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.8);
+}
+.queue__item--frozen .nibbler__body { animation: none; }
+/* A crate the size of a Nibbler; the number is how many are still inside. */
+.crate {
+  display: grid;
+  place-items: center;
+  width: 80%;
+  aspect-ratio: 1;
+  margin: 10% auto;
+  border-radius: 22%;
+  font-weight: 800;
+  font-size: calc(var(--s) * 0.34);
+  font-variant-numeric: tabular-nums;
+  color: #3a2410;
+  background: linear-gradient(#8f5b2c, #8f5b2c) 0 30% / 100% 7% no-repeat, linear-gradient(#e0a96d, #c98a4b);
+  box-shadow: inset 0 0 0 calc(var(--s) * 0.05) #8f5b2c;
+}
 
 .hint { margin: 0; text-align: center; font-size: 0.8rem; color: var(--muted); text-wrap: balance; }
 

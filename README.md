@@ -27,7 +27,7 @@ Free and open source (MIT). No ads, no tracking, no in-app purchases.
 1. Tap a column to send its top **Nibbler** into one of the waiting slots.
 2. Each Nibbler eats pixels of **its own color**, but only pixels that touch the *outside* of the picture.
 3. The badge shows how many pixels it still wants. Once full, it leaves and frees its slot.
-4. If every slot is full and nobody can reach their food, you're **jammed**. Pick your order carefully!
+4. If nobody can reach their food and no column can send a Nibbler, you're **jammed**. Pick your order carefully!
 5. Clear the whole picture to win.
 
 ## Levels
@@ -45,6 +45,20 @@ From level 14 on:
 - Levels ending in **5** (15, 25, 35, …) are **Snacks**: a small picture, always Easy.
 - Levels ending in **0** (20, 30, 40, …) are **Feasts**: a bigger picture, one tier harder.
 - About a quarter of the rest, starting at level 18, are **Mystery** levels: only the front Nibbler of each column is visible. One tier easier.
+
+### Special Nibblers
+
+From level 16, special Nibblers make regular levels and Feasts harder. Each one first shows up alone, on its own level, so you meet one new rule at a time:
+
+| Special | From level | Rule |
+| --- | --- | --- |
+| Frozen | 16 | Can't be sent until you've sent as many Nibblers as its badge shows. |
+| Linked | 21 | Two Nibblers in different columns leave together: both must be on top, with two free slots. |
+| Crate | 27 | Hides the Nibblers inside and lets them out one at a time. |
+| Swap | 31 | Two neighbors in a column trade places every time you send a Nibbler. |
+| Locked | 36 | Opens once the key pixels in the picture have been eaten. |
+
+After that, about 70% of regular levels and Feasts get some: one kind at first, then up to three kinds, and more of each, as you climb. Snacks and Mystery levels never have them. Levels stay provably solvable: specials are placed so that the level's own solution order still works.
 
 ### Difficulty
 

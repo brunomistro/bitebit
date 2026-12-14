@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { canDispatch, dispatch, newGame, step, stuckSlots, type GameState } from '../game/engine';
-import { buildLevel, levelConfig, type Level } from '../game/levels';
+import { SPECIALS, buildLevel, levelConfig, specialOf, type Level } from '../game/levels';
 import { sfx } from '../audio';
 import { buzz } from '../haptics';
 import { BoardCanvas, type BoardHandle } from './BoardCanvas';
 import { NibblerView } from './NibblerView';
 import { SpriteThumb } from './SpriteThumb';
 import { BackIcon, RestartIcon } from './Icons';
+import { SPECIAL_INFO, badgeOf, queueTiles } from './Specials';
 import { devLevel, devLevelNumber } from '../dev/fixtures';
 
 const TICK_MS = 70;
@@ -169,6 +170,10 @@ export function Game({ levelNumber: requested, onExit, onHome, onWin, onNext }: 
   const remaining = state.board.cells.filter((c) => c >= 0).length;
   const progress = total ? (total - remaining) / total : 0;
   const kind = level.config.kind;
+  const specials = level.columns.flat().map(specialOf);
+  const linkIds = [...new Set(level.columns.flat().flatMap((n) => n.link ?? []))].sort((a, b) => a - b);
+  // The hint holds one rule: the newest special on this level.
+  const newest = SPECIALS.filter((s) => specials.includes(s.id)).pop();
 
   const tap = (c: number) => {
     if (canDispatch(state, c)) {
@@ -251,31 +256,54 @@ export function Game({ levelNumber: requested, onExit, onHome, onWin, onNext }: 
 
       <div className="queues">
         {state.columns.map((col, c) => {
-          const shown = col.slice(0, VISIBLE_PER_COLUMN);
+          const shown = queueTiles(col).slice(0, VISIBLE_PER_COLUMN);
+          const more = col.length - shown.reduce((k, t) => k + Math.max(1, t.inCrate), 0);
+          const head = col.length ? badgeOf(state, col, 0, linkIds) : null;
           return (
             <button
               key={c}
               className={`queue ${shake === c ? 'queue--nope' : ''}`}
               onClick={() => tap(c)}
               disabled={col.length === 0}
-              aria-label={col.length ? `Send Nibbler from queue ${c + 1}, ${col.length} waiting` : `Queue ${c + 1} empty`}
+              aria-label={
+                col.length
+                  ? `Send Nibbler from queue ${c + 1}, ${col.length} waiting${head ? `, ${head[2]}` : ''}`
+                  : `Queue ${c + 1} empty`
+              }
             >
               {/* The stack and the "+N" line always reserve their full size, so a column that
                   runs low or empties never changes the row's height (and never moves the board).
-                  Keyed on the head: when it leaves, the column re-mounts and slides up one place. */}
-              <span className="queue__stack" key={col[0]?.id ?? 'done'}>
-                {shown.map((n, i) => (
-                  <span key={n.id} className="queue__item" style={{ ['--i' as string]: i }}>
-                    {kind === 'mystery' && i > 0 ? (
-                      <NibblerView color={HIDDEN_COLOR} left="?" mood="sleepy" />
-                    ) : (
-                      <NibblerView color={level.palette[n.color]} left={n.appetite} />
-                    )}
-                  </span>
-                ))}
+                  Keyed on the length, not the head (a swap pair changes the head in place):
+                  when the head leaves, the column re-mounts and slides up one place. */}
+              <span className="queue__stack" key={col.length}>
+                {shown.map(({ at, inCrate }, i) => {
+                  const n = col[at];
+                  const badge = inCrate ? null : badgeOf(state, col, at, linkIds);
+                  return (
+                    <span
+                      key={n.id}
+                      className={`queue__item ${badge?.[0] === 'ice' ? 'queue__item--frozen' : ''}`}
+                      style={{ ['--i' as string]: i }}
+                    >
+                      {inCrate ? (
+                        <span className="crate">{inCrate}</span>
+                      ) : kind === 'mystery' && i > 0 ? (
+                        <NibblerView color={HIDDEN_COLOR} left="?" mood="sleepy" />
+                      ) : (
+                        <NibblerView color={level.palette[n.color]} left={n.appetite} />
+                      )}
+                      {badge && (
+                        <span className={`special special--${badge[0]}`}>
+                          {SPECIAL_INFO[badge[0]].icon}
+                          {badge[1]}
+                        </span>
+                      )}
+                    </span>
+                  );
+                })}
               </span>
-              <span className="queue__more" aria-hidden={col.length <= VISIBLE_PER_COLUMN}>
-                {col.length > VISIBLE_PER_COLUMN ? `+${col.length - VISIBLE_PER_COLUMN}` : ''}
+              <span className="queue__more" aria-hidden={more === 0}>
+                {more > 0 ? `+${more}` : ''}
               </span>
               {col.length === 0 && <span className="queue__empty">Done</span>}
             </button>
@@ -283,7 +311,7 @@ export function Game({ levelNumber: requested, onExit, onHome, onWin, onNext }: 
         })}
       </div>
 
-      <p className="hint">Tap a queue to send its Nibbler.</p>
+      <p className="hint">{newest ? SPECIAL_INFO[newest.id].rule : 'Tap a queue to send its Nibbler.'}</p>
 
       {state.status !== 'playing' && (
         <div className={`scrim ${closing ? 'scrim--closing' : ''}`} role="dialog" aria-modal="true" aria-labelledby="end-title">
@@ -308,7 +336,7 @@ export function Game({ levelNumber: requested, onExit, onHome, onWin, onNext }: 
                 </div>
                 <div>
                   <h2 id="end-title">Jammed</h2>
-                  <p>Every slot is full and nobody can reach their food.</p>
+                  <p>Nobody can reach their food, and no queue can send a Nibbler.</p>
                 </div>
               </div>
             )}
